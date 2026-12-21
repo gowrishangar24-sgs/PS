@@ -1,7 +1,10 @@
 import axios from 'axios';
 
 export const TOKEN_KEY = 'ps_token';
-export const FILE_BASE = import.meta.env.VITE_FILE_BASE || '';
+const API_URL = import.meta.env.VITE_API_URL || '/api';
+export const FILE_BASE = (import.meta.env.VITE_FILE_BASE || API_URL)
+  .replace(/\/api\/?$/i, '')
+  .replace(/\/+$/, '');
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -39,6 +42,16 @@ api.interceptors.response.use(
 
 export const errMsg = (e) => e?.userMessage || e?.message || 'Something went wrong.';
 
-export const imgUrl = (src) => (src && src.startsWith('/uploads') ? FILE_BASE + src : src);
+export const imageSource = (image) => (
+  typeof image === 'string' ? image : typeof image?.url === 'string' ? image.url : ''
+);
+
+export const imgUrl = (image) => {
+  const src = imageSource(image).trim();
+  if (!src || /^(https?:\/\/|data:|blob:)/i.test(src)) return src;
+  const path = src.replace(/^\/+/, '');
+  if (!/^uploads(?:\/|$|[?#])/i.test(path)) return src;
+  return `${FILE_BASE}/${path}`;
+};
 
 export default api;

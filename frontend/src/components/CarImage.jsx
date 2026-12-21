@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { imgUrl } from '../services/api';
 
 const TINTS = [
@@ -40,6 +40,8 @@ export function CarPlaceholder({ label = '', className = '' }) {
 
 export default function CarImage({ src, alt = '', className = '' }) {
   const [failed, setFailed] = useState(false);
-  if (!src || failed) return <CarPlaceholder label={alt} className={className} />;
-  return <img src={imgUrl(src)} alt={alt} className={className} loading="lazy" onError={() => setFailed(true)} />;
+  const imageUrl = imgUrl(src);
+  useEffect(() => setFailed(false), [imageUrl]);
+  if (!imageUrl || failed) return <CarPlaceholder label={alt} className={className} />;
+  return <img src={imageUrl} alt={alt} className={className} loading="lazy" onError={() => setFailed(true)} />;
 }

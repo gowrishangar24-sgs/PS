@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import api, { errMsg } from '../../services/api';
+import api, { errMsg, imageSource, imgUrl } from '../../services/api';
 import Modal from '../Modal.jsx';
 import Pager from '../Pager.jsx';
 import { fmtDate, inr, statusLabel } from '../../services/format';
@@ -59,9 +59,9 @@ export default function VehicleManager({ slot }) {
       ...EMPTY, ...v,
       inspection: { ...EMPTY.inspection, ...(v.inspection || {}) },
       year: v.year ?? '', reservePrice: v.reservePrice ?? '', durationHours: '',
-      auctionEndsAt: toLocalInput(v.auctionEndsAt), imageUrls: (v.images || []).join('\n'),
+      auctionEndsAt: toLocalInput(v.auctionEndsAt), imageUrls: (v.images || []).map(imageSource).filter(Boolean).join('\n'),
     });
-    setFiles([]); setPhotoItems((v.images || []).map((src) => ({ id: `existing-${src}`, src, kind: 'existing', name: src }))); setUrlDraft(''); setActiveTab('details'); setFormError(''); setEditing(v);
+    setFiles([]); setPhotoItems((v.images || []).map(imageSource).filter(Boolean).map((src) => ({ id: `existing-${src}`, src, kind: 'existing', name: src }))); setUrlDraft(''); setActiveTab('details'); setFormError(''); setEditing(v);
   };
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
@@ -111,9 +111,8 @@ export default function VehicleManager({ slot }) {
         fd.append('auctionEndsAt', new Date(form.auctionEndsAt).toISOString());
       }
       newItems.forEach((item) => fd.append('images', item.file));
-      const cfg = { headers: { 'Content-Type': 'multipart/form-data' } };
-      if (editing === 'new') await api.post('/vehicles', fd, cfg);
-      else await api.put(`/vehicles/${editing._id}`, fd, cfg);
+      if (editing === 'new') await api.post('/vehicles', fd);
+      else await api.put(`/vehicles/${editing._id}`, fd);
       setEditing(null);
       setNotice(editing === 'new' ? 'Vehicle posted.' : 'Vehicle updated.');
       load();
@@ -172,7 +171,7 @@ export default function VehicleManager({ slot }) {
               <tr key={v._id}>
                 <td>
                   <div className="vehicle-table-title">
-                    {v.images?.[0] ? <img src={v.images[0]} alt="" className="vehicle-cover-thumb" /> : <span className="vehicle-cover-thumb vehicle-cover-fallback">▰</span>}
+                    {v.images?.[0] ? <img src={imgUrl(v.images[0])} alt="" className="vehicle-cover-thumb" /> : <span className="vehicle-cover-thumb vehicle-cover-fallback">▰</span>}
                     <div><strong className="text-uppercase">{v.title}</strong><div className="small text-muted">{v.regNumberMasked}</div><div className="inspection-mini">{v.inspection?.keyAvailable && <span>Key: {v.inspection.keyAvailable}</span>}{v.inspection?.rcStatus && <span>{v.inspection.rcStatus}</span>}{v.inspection?.primaryImpact && <span>{v.inspection.primaryImpact}</span>}</div></div>
                   </div>
                 </td>
@@ -257,7 +256,7 @@ export default function VehicleManager({ slot }) {
               <div className="photo-grid">
                 {photoItems.map((item, index) => (
                   <div className={`photo-card ${index === 0 ? 'cover' : ''}`} key={item.id}>
-                    <img src={item.src} alt={item.name} />
+                    <img src={imgUrl(item.src)} alt={item.name} />
                     {index === 0 && <span className="cover-pill">COVER</span>}
                     <div className="photo-actions"><button type="button" onClick={() => setCover(item.id)} title="Set cover">★</button><button type="button" onClick={() => removePhoto(item.id)} title="Remove">×</button></div>
                   </div>

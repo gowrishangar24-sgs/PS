@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import api, { errMsg } from '../services/api';
+import api, { errMsg, imageSource, imgUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const BRANDS = ['Maruti Suzuki','Hyundai','Honda','Tata','Mahindra','Volkswagen','Toyota','Ford','Kia','MG','Skoda','Renault','Nissan','BMW','Mercedes-Benz','Audi','Chevrolet','Jeep','Other'];
@@ -63,7 +63,7 @@ export default function PostVehiclePage() {
         durationHours: '',
       };
       setForm(next); setBaseline(JSON.stringify(next));
-      setPhotos((v.images || []).map((src) => ({ id:`existing-${src}`, src, kind:'existing', name:src })));
+      setPhotos((v.images || []).map(imageSource).filter(Boolean).map((src) => ({ id:`existing-${src}`, src, kind:'existing', name:src })));
     }).catch((e) => setError(errMsg(e))).finally(() => setLoading(false));
   }, [id, user?.name]);
 
@@ -206,8 +206,8 @@ export default function PostVehiclePage() {
       if (form.auctionEndsAt) fd.append('auctionEndsAt',new Date(form.auctionEndsAt).toISOString());
       else fd.append('durationHours',form.durationHours || 72);
       newItems.forEach((p) => fd.append('images',p.file));
-      if (id) await api.put(`/vehicles/${id}`,fd,{headers:{'Content-Type':'multipart/form-data'}});
-      else await api.post('/vehicles',fd,{headers:{'Content-Type':'multipart/form-data'}});
+      if (id) await api.put(`/vehicles/${id}`,fd);
+      else await api.post('/vehicles',fd);
       navigate(dashboard);
     } catch (e) { setError(errMsg(e)); }
     finally { setBusy(false); }
@@ -268,7 +268,7 @@ export default function PostVehiclePage() {
           <div className="pv-photo-grid" onDragOver={(e)=>e.preventDefault()} onDrop={(e)=>{e.preventDefault();addFiles(e.dataTransfer.files);}}>
             {Array.from({length:20}).map((_,i)=>{
               const p=photos[i];
-              if (p) return <div className={`pv-photo-slot filled ${i===0?'cover':''}`} key={p.id}><img src={p.src} alt={p.name} />{i===0&&<span>COVER</span>}<button type="button" className="pv-photo-remove" onClick={()=>removePhoto(p.id)}>×</button>{i>0&&<button type="button" className="pv-photo-cover" onClick={()=>setCover(p.id)}>★</button>}</div>;
+              if (p) return <div className={`pv-photo-slot filled ${i===0?'cover':''}`} key={p.id}><img src={imgUrl(p.src)} alt={p.name} />{i===0&&<span>COVER</span>}<button type="button" className="pv-photo-remove" onClick={()=>removePhoto(p.id)}>×</button>{i>0&&<button type="button" className="pv-photo-cover" onClick={()=>setCover(p.id)}>★</button>}</div>;
               return <label className={`pv-photo-slot empty ${i===0?'first':''}`} key={i}><input type="file" accept=".jpg,.jpeg,.png,.webp" multiple onChange={(e)=>addFiles(e.target.files)} /><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3"/></svg>{i===0&&<strong>Add Photo</strong>}</label>;
             })}
           </div>
