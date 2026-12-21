@@ -1,0 +1,5 @@
+api secret : gCN4ybtHGBP2cI7LaQQ1Y0yNtoA
+
+api key : 874257965681915
+
+cloudname : thzgkqob

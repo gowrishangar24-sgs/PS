@@ -1,0 +1,7 @@
+mongodb+srv://gowrishangar24_db_user:<>@cluster0.tz4exso.mongodb.net/
+
+MONGODB_URI=mongodb+srv://gowrishangar24_db_user:0lQqENLc37BU87Ag@cluster0.tz4exso.mongodb.net/planet_salvage?retryWrites=true&w=majority
+
+gowrishangar24_db_user
+
+0lQqENLc37BU87Ag
