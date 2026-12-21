@@ -139,29 +139,46 @@ export default function PostVehiclePage() {
   };
 
   const missing = [];
-  if (!(form.make && (form.make !== 'Other' || form.customBrand))) missing.push(['make','Brand']);
-  if (!form.model) missing.push(['model','Model / Variant']);
+  const hasValue = (value) => String(value ?? '').trim() !== '';
+  if (!hasValue(form.make)) missing.push(['make','Brand']);
+  else if (form.make === 'Other' && !hasValue(form.customBrand)) missing.push(['customBrand','Custom Brand']);
+  if (!hasValue(form.model)) missing.push(['model','Model / Variant']);
   const year = Number(form.year);
   if (!/^\d{4}$/.test(form.year) || year < 1990 || year > new Date().getFullYear()+1) missing.push(['year','Year']);
   if (!form.fuelType) missing.push(['fuelType','Fuel']);
   if (!form.transmission) missing.push(['transmission','Transmission']);
-  if (!form.odometerKm) missing.push(['odometerKm','KM driven']);
-  if (!form.owners) missing.push(['owners','Owners']);
-  if (!form.regNumberMasked) missing.push(['regNumberMasked','Registration']);
-  if (!form.title.trim()) missing.push(['title','Ad title']);
-  if (!form.damageDescription.trim()) missing.push(['damageDescription','Description']);
-  if (!(Number(form.initialBid)>0)) missing.push(['initialBid','Starting bid']);
-  if (!(Number(form.minIncrement)>0)) missing.push(['minIncrement','Minimum increment']);
-  if (!form.state) missing.push(['state','State']);
-  if (!form.city) missing.push(['city','City']);
-  if (form.contactPhone && !/^\d{10}$/.test(form.contactPhone)) missing.push(['contactPhone','Mobile phone']);
+  if (!hasValue(form.odometerKm)) missing.push(['odometerKm','KM driven']);
+  if (!hasValue(form.owners)) missing.push(['owners','Owners']);
+  if (!hasValue(form.regNumberMasked)) missing.push(['regNumberMasked','Registration']);
+  if (!hasValue(form.title)) missing.push(['title','Ad title']);
+  if (!hasValue(form.damageDescription)) missing.push(['damageDescription','Description']);
+  if (!(Number.isFinite(Number(form.initialBid)) && Number(form.initialBid)>0)) missing.push(['initialBid','Starting bid']);
+  if (!(Number.isFinite(Number(form.minIncrement)) && Number(form.minIncrement)>0)) missing.push(['minIncrement','Minimum increment']);
+  if (!hasValue(form.state)) missing.push(['state','State']);
+  if (!hasValue(form.city)) missing.push(['city','City']);
+  const contactPhone = String(form.contactPhone || '').trim();
+  if (contactPhone && !/^\d{10}$/.test(contactPhone)) missing.push(['contactPhone','Valid 10-digit mobile phone']);
   const valid = missing.length === 0;
 
   const jumpToMissing = () => {
     if (!missing.length) return;
     const [key] = missing[0];
-    document.getElementById(`pv-${key}`)?.focus();
+    setTouched((current) => ({
+      ...current,
+      ...Object.fromEntries(missing.map(([field]) => [field,true])),
+    }));
+    window.requestAnimationFrame(() => {
+      const field = document.getElementById(`pv-${key}`);
+      if (!field) return;
+      field.scrollIntoView({ behavior:'smooth', block:'start' });
+      const focusTarget = field.matches('input, select, textarea, button')
+        ? field
+        : field.querySelector('input, select, textarea, button');
+      focusTarget?.focus({ preventScroll:true });
+    });
   };
+  const isMissing = (key) => missing.some(([field]) => field === key);
+  const controlClass = (key) => `pv-control${touched[key] && isMissing(key) ? ' is-invalid' : ''}`;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -196,7 +213,7 @@ export default function PostVehiclePage() {
     finally { setBusy(false); }
   };
 
-  const requiredError = (key) => touched[key] && missing.some(([k]) => k === key) ? <div className="pv-field-error">This field is mandatory</div> : null;
+  const requiredError = (key) => touched[key] && isMissing(key) ? <div id={`pv-${key}-error`} className="pv-field-error">{key === 'contactPhone' ? 'Enter a 10-digit number or leave this optional field blank.' : 'This field is required.'}</div> : null;
   const chip = (key, value, label=value) => <button type="button" className={`pv-chip ${form[key] === value ? 'active' : ''}`} onClick={() => { setField(key,value); touch(key); }}>{label}</button>;
 
   if (loading) return <div className="pv-page"><div className="pv-container">Loading vehicle…</div></div>;
@@ -215,15 +232,15 @@ export default function PostVehiclePage() {
         </section>
 
         <section className="pv-section"><h2>INCLUDE SOME DETAILS</h2>
-          <div className="pv-field"><label>Brand *</label><select id="pv-make" className="pv-control" value={form.make} onChange={(e)=>{setField('make',e.target.value);touch('make');}}><option value="">Select brand</option>{BRANDS.map((b)=><option key={b}>{b}</option>)}</select>{requiredError('make')}</div>
-          {form.make==='Other' && <div className="pv-field"><label>Custom Brand *</label><input id="pv-customBrand" className="pv-control" value={form.customBrand} onChange={(e)=>setField('customBrand',e.target.value)} /></div>}
-          <div className="pv-field"><label>Model / Variant *</label><input id="pv-model" className="pv-control" value={form.model} onChange={(e)=>{setField('model',e.target.value);touch('model');}} />{requiredError('model')}</div>
-          <div className="pv-field"><label>Year *</label><input id="pv-year" className="pv-control" type="number" min="1990" max={new Date().getFullYear()+1} value={form.year} onChange={(e)=>{setField('year',e.target.value.replace(/\D/g,'').slice(0,4));touch('year');}} />{requiredError('year')}</div>
-          <div className="pv-field"><label>Fuel *</label><div className="pv-chip-row">{['CNG & Hybrids','Diesel','Electric','LPG','Petrol'].map((v)=><button type="button" key={v} className={`pv-chip ${form.fuelType===v?'active':''}`} onClick={()=>{setField('fuelType',v);touch('fuelType');}}>{v}</button>)}</div>{requiredError('fuelType')}</div>
-          <div className="pv-field"><label>Transmission *</label><div className="pv-chip-row">{['Automatic','Manual','CVT','AMT'].map((v)=><span key={v}>{chip('transmission',v)}</span>)}</div>{requiredError('transmission')}</div>
-          <div className="pv-field"><label>KM driven *</label><input id="pv-odometerKm" className="pv-control" inputMode="numeric" maxLength="6" value={form.odometerKm} onChange={(e)=>{setField('odometerKm',e.target.value.replace(/\D/g,'').slice(0,6));touch('odometerKm');}} /><div className="pv-counter">{form.odometerKm.length} / 6</div>{requiredError('odometerKm')}</div>
-          <div className="pv-field"><label>No. of Owners *</label><div className="pv-chip-row">{['1st','2nd','3rd','4th','4+'].map((v)=><span key={v}>{chip('owners',v)}</span>)}</div>{requiredError('owners')}</div>
-          <div className="pv-field"><label>Registration (masked) *</label><input id="pv-regNumberMasked" className="pv-control" value={form.regNumberMasked} onChange={(e)=>{setField('regNumberMasked',e.target.value);touch('regNumberMasked');}} placeholder="TN 38 XX XXXX" /><div className="pv-helper">Never expose the full plate number publicly</div>{requiredError('regNumberMasked')}</div>
+          <div className="pv-field"><label>Brand *</label><select id="pv-make" className={controlClass('make')} value={form.make} onChange={(e)=>{setField('make',e.target.value);touch('make');}}><option value="">Select brand</option>{BRANDS.map((b)=><option key={b}>{b}</option>)}</select>{requiredError('make')}</div>
+          {form.make==='Other' && <div className="pv-field"><label>Custom Brand *</label><input id="pv-customBrand" className={controlClass('customBrand')} value={form.customBrand} onChange={(e)=>{setField('customBrand',e.target.value);touch('customBrand');}} />{requiredError('customBrand')}</div>}
+          <div className="pv-field"><label>Model / Variant *</label><input id="pv-model" className={controlClass('model')} value={form.model} onChange={(e)=>{setField('model',e.target.value);touch('model');}} />{requiredError('model')}</div>
+          <div className="pv-field"><label>Year *</label><input id="pv-year" className={controlClass('year')} type="number" min="1990" max={new Date().getFullYear()+1} value={form.year} onChange={(e)=>{setField('year',e.target.value.replace(/\D/g,'').slice(0,4));touch('year');}} />{requiredError('year')}</div>
+          <div className="pv-field"><label>Fuel *</label><div id="pv-fuelType" className={`pv-chip-row${touched.fuelType && isMissing('fuelType') ? ' is-invalid' : ''}`}>{['CNG & Hybrids','Diesel','Electric','LPG','Petrol'].map((v)=><button type="button" key={v} className={`pv-chip ${form.fuelType===v?'active':''}`} onClick={()=>{setField('fuelType',v);touch('fuelType');}}>{v}</button>)}</div>{requiredError('fuelType')}</div>
+          <div className="pv-field"><label>Transmission *</label><div id="pv-transmission" className={`pv-chip-row${touched.transmission && isMissing('transmission') ? ' is-invalid' : ''}`}>{['Automatic','Manual','CVT','AMT'].map((v)=><span key={v}>{chip('transmission',v)}</span>)}</div>{requiredError('transmission')}</div>
+          <div className="pv-field"><label>KM driven *</label><input id="pv-odometerKm" className={controlClass('odometerKm')} inputMode="numeric" maxLength="6" value={form.odometerKm} onChange={(e)=>{setField('odometerKm',e.target.value.replace(/\D/g,'').slice(0,6));touch('odometerKm');}} /><div className="pv-counter">{String(form.odometerKm).length} / 6</div>{requiredError('odometerKm')}</div>
+          <div className="pv-field"><label>No. of Owners *</label><div id="pv-owners" className={`pv-chip-row${touched.owners && isMissing('owners') ? ' is-invalid' : ''}`}>{['1st','2nd','3rd','4th','4+'].map((v)=><span key={v}>{chip('owners',v)}</span>)}</div>{requiredError('owners')}</div>
+          <div className="pv-field"><label>Registration (masked) *</label><input id="pv-regNumberMasked" className={controlClass('regNumberMasked')} value={form.regNumberMasked} onChange={(e)=>{setField('regNumberMasked',e.target.value);touch('regNumberMasked');}} placeholder="TN 38 XX XXXX" /><div className="pv-helper">Never expose the full plate number publicly</div>{requiredError('regNumberMasked')}</div>
 
           <div className="pv-inspection"><h3>SALVAGE INSPECTION</h3>
             {[['keyAvailable','Key Available',['Yes','No','Unknown']],['engineStatus','Engine Status',['Starts','Cranks','No','Unknown']],['rcStatus','RC Status',['Original RC','Insurance Salvage','NOC Pending','Duplicate RC','Unknown']],['primaryImpact','Primary Impact',['Front','Rear','Side','Rollover','Flood','Total Loss','Multiple']]].map(([key,label,options])=><div className="pv-field" key={key}><label>{label}</label><div className="pv-chip-row">{options.map((v)=><button type="button" key={v} className={`pv-chip ${form.inspection[key]===v?'active':''}`} onClick={()=>setNested(key,v)}>{v}</button>)}</div></div>)}
@@ -231,15 +248,15 @@ export default function PostVehiclePage() {
 
           <div className="pv-suggested">
             <div className="pv-suggested-header"><span className="pv-sparkle-badge">✦ Planet Salvage Suggested</span><button type="button" onClick={writeForMe}>↻ Write for me</button></div>
-            <div className="pv-field"><label>Ad title *</label><input id="pv-title" className="pv-control" maxLength="70" value={form.title} onChange={(e)=>{setField('title',e.target.value);touch('title');}} /><div className="pv-counter-row"><span>Mention key features (e.g. brand, model, year, damage type)</span><span>{form.title.length} / 70</span></div>{requiredError('title')}</div>
-            <div className="pv-field"><label>Description *</label><textarea id="pv-damageDescription" className="pv-control" rows="4" maxLength="4096" value={form.damageDescription} onChange={(e)=>{setField('damageDescription',e.target.value);touch('damageDescription');}} /><div className="pv-counter-row"><span>Include condition, damage details, RC/key status and auction notes</span><span>{form.damageDescription.length} / 4096</span></div>{requiredError('damageDescription')}</div>
+            <div className="pv-field"><label>Ad title *</label><input id="pv-title" className={controlClass('title')} maxLength="70" value={form.title} onChange={(e)=>{setField('title',e.target.value);touch('title');}} /><div className="pv-counter-row"><span>Mention key features (e.g. brand, model, year, damage type)</span><span>{form.title.length} / 70</span></div>{requiredError('title')}</div>
+            <div className="pv-field"><label>Description *</label><textarea id="pv-damageDescription" className={controlClass('damageDescription')} rows="4" maxLength="4096" value={form.damageDescription} onChange={(e)=>{setField('damageDescription',e.target.value);touch('damageDescription');}} /><div className="pv-counter-row"><span>Include condition, damage details, RC/key status and auction notes</span><span>{form.damageDescription.length} / 4096</span></div>{requiredError('damageDescription')}</div>
           </div>
         </section>
 
         <section className="pv-section"><h2>SET A PRICE</h2>
-          <div className="pv-field pv-price-field"><label>Starting / Initial Bid *</label><div className="pv-prefix-input"><span>₹</span><input id="pv-initialBid" type="number" min="1" value={form.initialBid} onChange={(e)=>{setField('initialBid',e.target.value);touch('initialBid');}} /></div><div className="pv-price-preview">{form.initialBid ? `₹${Number(form.initialBid).toLocaleString('en-IN')}` : '₹0'}</div>{requiredError('initialBid')}</div>
+          <div className="pv-field pv-price-field"><label>Starting / Initial Bid *</label><div className="pv-prefix-input"><span>₹</span><input id="pv-initialBid" className={touched.initialBid && isMissing('initialBid') ? 'is-invalid' : ''} type="number" min="1" value={form.initialBid} onChange={(e)=>{setField('initialBid',e.target.value);touch('initialBid');}} /></div><div className="pv-price-preview">{form.initialBid ? `₹${Number(form.initialBid).toLocaleString('en-IN')}` : '₹0'}</div>{requiredError('initialBid')}</div>
           <div className="pv-auction-grid">
-            <div className="pv-field"><label>Min Bid Increment (₹) *</label><input id="pv-minIncrement" type="number" className="pv-control" value={form.minIncrement} onChange={(e)=>{setField('minIncrement',e.target.value);touch('minIncrement');}} /></div>
+            <div className="pv-field"><label>Min Bid Increment (₹) *</label><input id="pv-minIncrement" type="number" className={controlClass('minIncrement')} value={form.minIncrement} onChange={(e)=>{setField('minIncrement',e.target.value);touch('minIncrement');}} />{requiredError('minIncrement')}</div>
             <div className="pv-field"><label>Reserve Price (₹) <small className="pv-admin-badge">Hidden from buyers</small></label><input id="pv-reservePrice" type="number" className="pv-control" value={form.reservePrice} onChange={(e)=>setField('reservePrice',e.target.value)} /></div>
             <div className="pv-field"><label>Quorum (min bidders)</label><input type="number" min="1" className="pv-control" value={form.minBiddersForQuorum} onChange={(e)=>setField('minBiddersForQuorum',e.target.value)} /></div>
             {id ? <div className="pv-field"><label>Exact End Time</label><input type="datetime-local" className="pv-control" value={form.auctionEndsAt} onChange={(e)=>setField('auctionEndsAt',e.target.value)} /></div> : <div className="pv-field"><label>Duration (hours)</label><input type="number" className="pv-control" value={form.durationHours} onChange={(e)=>setField('durationHours',e.target.value)} /></div>}
@@ -261,14 +278,14 @@ export default function PostVehiclePage() {
         <section className="pv-section"><h2>CONFIRM YOUR LOCATION</h2>
           <div className="pv-location-tabs"><button type="button" className={locationTab==='list'?'active':''} onClick={()=>setLocationTab('list')}>LIST</button><button type="button" className={locationTab==='current'?'active':''} onClick={()=>{setLocationTab('current');useCurrentLocation();}}>CURRENT LOCATION</button></div>
           {locStatus && locationTab==='current' && <div className="pv-loc-status">{locStatus}</div>}
-          <div className="pv-location-grid"><div className="pv-field"><label>State *</label><select id="pv-state" className="pv-control" value={form.state} onChange={(e)=>{setField('state',e.target.value);touch('state');}}><option value="">Select state</option>{STATES.map((s)=><option key={s}>{s}</option>)}</select>{requiredError('state')}</div><div className="pv-field"><label>City / Yard Location *</label><input id="pv-city" className="pv-control" list="pv-city-list" value={form.city} onChange={(e)=>{setField('city',e.target.value);touch('city');}} /><datalist id="pv-city-list">{['Coimbatore','Chennai','Madurai','Trichy','Salem','Erode','Tiruppur'].map((c)=><option key={c} value={c}/>)}</datalist>{requiredError('city')}</div></div>
+          <div className="pv-location-grid"><div className="pv-field"><label>State *</label><select id="pv-state" className={controlClass('state')} value={form.state} onChange={(e)=>{setField('state',e.target.value);touch('state');}}><option value="">Select state</option>{STATES.map((s)=><option key={s}>{s}</option>)}</select>{requiredError('state')}</div><div className="pv-field"><label>City / Yard Location *</label><input id="pv-city" className={controlClass('city')} list="pv-city-list" value={form.city} onChange={(e)=>{setField('city',e.target.value);touch('city');}} /><datalist id="pv-city-list">{['Coimbatore','Chennai','Madurai','Trichy','Salem','Erode','Tiruppur'].map((c)=><option key={c} value={c}/>)}</datalist>{requiredError('city')}</div></div>
         </section>
 
         <section className="pv-section pv-review"><h2>REVIEW YOUR DETAILS</h2><div className="pv-review-profile"><div className="pv-avatar">{(form.contactName || user?.name || 'A').trim().charAt(0).toUpperCase()}<span>●</span></div><div className="pv-field pv-name-field"><label>Name</label><input className="pv-control" maxLength="30" value={form.contactName} onChange={(e)=>setField('contactName',e.target.value)} /><div className="pv-counter">{form.contactName.length} / 30</div></div></div>
-          <div className="pv-verification"><h3>Admin Contact & Verification</h3><div className="pv-field"><label>Mobile Phone Number</label><div className="pv-prefix-input"><span>+91</span><input id="pv-contactPhone" inputMode="numeric" maxLength="10" value={form.contactPhone} onChange={(e)=>{setField('contactPhone',e.target.value.replace(/\D/g,'').slice(0,10));touch('contactPhone');}} /></div>{requiredError('contactPhone')}</div><p>✓ Verified Admin Session (Admin {slot}) — Ready to publish immediately (no SMS OTP required).</p></div>
+          <div className="pv-verification"><h3>Admin Contact & Verification</h3><div className="pv-field"><label>Mobile Phone Number</label><div className="pv-prefix-input"><span>+91</span><input id="pv-contactPhone" className={touched.contactPhone && isMissing('contactPhone') ? 'is-invalid' : ''} inputMode="numeric" maxLength="10" value={form.contactPhone} onChange={(e)=>{setField('contactPhone',e.target.value.replace(/\D/g,'').slice(0,10));touch('contactPhone');}} /></div>{requiredError('contactPhone')}</div><p>✓ Verified Admin Session (Admin {slot}) — Ready to publish immediately (no SMS OTP required).</p></div>
         </section>
 
-        <footer className="pv-actionbar"><button type="submit" className="pv-publish" disabled={!valid||busy}>{busy?'Uploading photos & publishing...':id?'Save changes':'Post now'}</button>{!valid&&!busy&&<div className="pv-missing"><span>Complete {missing.length} required field{missing.length===1?'':'s'} to publish</span><button type="button" onClick={jumpToMissing}>Review</button></div>}</footer>
+        <footer className="pv-actionbar"><button type="submit" className="pv-publish" disabled={busy} aria-disabled={!valid||busy}>{busy?'Uploading photos & publishing...':id?'Save changes':'Post now'}</button>{!valid&&!busy&&<div className="pv-missing" role="status" aria-live="polite"><div>Complete {missing.length} required field{missing.length===1?'':'s'} to publish</div><div>Still missing: {missing.map(([,label])=>label).join(', ')}</div><button type="button" onClick={jumpToMissing}>Review</button></div>}</footer>
       </form>
     </div>
   );

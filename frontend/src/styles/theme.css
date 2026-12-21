@@ -416,6 +416,7 @@ img, svg { max-width: 100%; }
 @media (max-width: 575.98px) { .inspection-grid { grid-template-columns: 1fr 1fr; } .vehicle-table-title { min-width: 180px; } }
 
 .pv-page { min-height:100vh; background:#f6f9fd; color:#102033; }
+.pv-page [id^="pv-"] { scroll-margin-top:84px; }
 .pv-topbar { position:sticky; top:0; z-index:20; height:64px; background:#fff; border-bottom:1px solid #dce6f2; display:grid; grid-template-columns:64px 1fr 64px; align-items:center; }
 .pv-topbar h1 { margin:0; text-align:center; font-size:1.05rem; font-weight:800; letter-spacing:.04em; }
 .pv-back { width:64px; height:64px; border:0; border-right:1px solid #dce6f2; background:#fff; color:#102033; }
@@ -441,6 +442,7 @@ textarea.pv-control { height:auto; resize:vertical; }
 .pv-suggested-header button { font-weight:700; }
 .pv-counter-row { display:flex; justify-content:space-between; gap:8px; color:#5a6b82; font-size:.68rem; margin-top:5px; }
 .pv-field-error { color:#d92d20; font-size:.72rem; margin-top:5px; }
+.pv-chip-row.is-invalid .pv-chip { border-color:#dc3545; }
 .pv-prefix-input { display:flex; max-width:480px; }
 .pv-prefix-input>span { height:42px; min-width:48px; display:grid; place-items:center; border:1px solid #c8d6e8; border-right:0; border-radius:6px 0 0 6px; background:#f6f9fd; font-weight:700; }
 .pv-prefix-input input { min-width:0; flex:1; height:42px; border:1px solid #c8d6e8; border-radius:0 6px 6px 0; padding:.55rem .7rem; }
@@ -478,7 +480,8 @@ textarea.pv-control { height:auto; resize:vertical; }
 .pv-verification p { color:#3f7a55; font-size:.72rem; margin:.5rem 0 0; }
 .pv-actionbar { position:sticky; bottom:0; z-index:10; display:flex; align-items:center; gap:14px; background:#fff; border-top:1px solid #dce6f2; padding:16px 32px; }
 .pv-publish { border:0; border-radius:6px; background:#0a3b82; color:#fff; font-weight:700; padding:.7rem 1.2rem; }
-.pv-publish:hover:not(:disabled) { background:#073170; }
+.pv-publish:hover:not(:disabled):not([aria-disabled="true"]) { background:#073170; }
+.pv-publish[aria-disabled="true"]:not(:disabled) { background:#b8d4ff; color:#fff; cursor:pointer; }
 .pv-publish:disabled { background:#b8d4ff; color:#fff; cursor:not-allowed; }
 .pv-missing { color:#5a6b82; font-size:.72rem; }
 .pv-missing button { border:0; background:none; color:#0a3b82; text-decoration:underline; margin-left:.35rem; }
