@@ -28,12 +28,26 @@ export default function Navbar() {
   const go = (to) => {
     setOpen(false);
     navigate(to);
-    if (to === '/' || to === '/#') window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (to === '/' || to === '/#') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (to === '/#contact' && location.pathname === '/' && location.hash === '#contact') {
+      window.requestAnimationFrame(() => {
+        document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
   };
 
   useEffect(() => {
     setOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (location.pathname !== '/' || location.hash !== '#contact') return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [location.pathname, location.hash]);
 
   useEffect(() => {
     const onKey = (event) => {

@@ -39,7 +39,7 @@ exports.createInquiry = asyncHandler(async (req, res) => {
   const message = String(req.body.message || '').trim();
   if (name.length < 2) throw new ApiError(400, 'Please enter your name.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ApiError(400, 'Please enter a valid email address.');
-  if (message.length < 5) throw new ApiError(400, 'Please tell us how we can help.');
+  if (!message) throw new ApiError(400, 'Please tell us how we can help.');
 
   let vehicle = null;
   let vehicleId = null;
