@@ -66,6 +66,41 @@ async function issueOtp(user, purpose) {
   return { status, devOtp };
 }
 
+async function issuePendingSignupOtp(pendingSignup) {
+  const otp = String(crypto.randomInt(100000, 1000000));
+  const now = new Date();
+  const record = await Otp.findOneAndUpdate(
+    { email: pendingSignup.email, purpose: 'register' },
+    {
+      $set: {
+        email: pendingSignup.email,
+        otpHash: sha(otp),
+        purpose: 'register',
+        pendingSignup,
+        attempts: 0,
+        createdAt: now,
+        expiresAt: new Date(now.getTime() + 10 * 60 * 1000),
+      },
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+  const mail = tpl.otpEmail(pendingSignup.name, otp, 'register');
+  const status = await sendMail({
+    eventType: 'otp',
+    to: pendingSignup.email,
+    subject: mail.subject,
+    html: mail.html,
+    text: mail.text,
+    meta: { email: pendingSignup.email, purpose: 'register' },
+  });
+  const devOtp = !env.emailConfigured() && env.NODE_ENV !== 'production' ? otp : undefined;
+  if (status === 'failed' || (status === 'pending_smtp' && env.NODE_ENV === 'production')) {
+    await Otp.deleteOne({ _id: record._id });
+    throw new ApiError(502, 'Unable to send the verification code right now. Please try again later.');
+  }
+  return { status, devOtp };
+}
+
 function redirectForRole(role) {
   if (role === 'admin1') return '/admin-1/dashboard';
   if (role === 'admin2') return '/admin-2/dashboard';
@@ -117,22 +152,30 @@ exports.register = asyncHandler(async (req, res) => {
   if (!isValidIndianMobile(phone)) throw new ApiError(400, 'Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.');
   if (env.adminEmails().includes(email)) throw new ApiError(409, 'This email is reserved. Please use a different one.');
 
-  if (await User.findOne({ email })) throw new ApiError(409, 'An account with this email already exists. Please sign in.');
+  const existingUser = await User.findOne({ email });
+  if (existingUser?.isVerified) {
+    throw new ApiError(409, 'An account with this email already exists. Please sign in.');
+  }
+  if (existingUser) {
+    throw new ApiError(409, 'An unverified account with this email already exists. Verify its code or request a new one.');
+  }
   if (await User.findOne({ username })) throw new ApiError(409, 'This username is already in use. Please choose another.');
+  if (await Otp.findOne({ email: { $ne: email }, purpose: 'register', 'pendingSignup.username': username })) {
+    throw new ApiError(409, 'This username is already being used by a pending signup. Please choose another.');
+  }
 
   limitOtpRequest(email, req);
   const passwordHash = await bcrypt.hash(password, 10);
-  let user;
-  try {
-    user = await User.create({ name, email, phone, username, dateOfBirth: dob, passwordHash, role: 'user', isVerified: false });
-  } catch (err) {
-    if (err?.code === 11000) throw new ApiError(409, err.keyPattern?.username ? 'This username is already in use.' : 'An account with this email already exists.');
-    throw err;
-  }
-
-  const { status, devOtp } = await issueOtp(user, 'register');
+  const { status, devOtp } = await issuePendingSignupOtp({
+    name,
+    email,
+    phone,
+    username,
+    dateOfBirth: dob,
+    passwordHash,
+  });
   res.status(201).json({
-    message: 'We sent a 6-digit code to your email. Enter it to activate your account.',
+    message: 'We sent a 6-digit code to your email. Enter it to complete your registration.',
     email,
     emailStatus: status,
     devOtp,
@@ -161,6 +204,26 @@ exports.verifyOtp = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Incorrect code. Please try again.');
   }
 
+  if (purpose === 'register' && record.pendingSignup) {
+    let user;
+    try {
+      user = await User.create({
+        ...record.pendingSignup.toObject(),
+        isVerified: true,
+        role: 'user',
+      });
+    } catch (err) {
+      if (err?.code === 11000) {
+        throw new ApiError(409, err.keyPattern?.username
+          ? 'This username is already in use. Please choose another.'
+          : 'An account with this email already exists. Please sign in.');
+      }
+      throw err;
+    }
+    await record.deleteOne();
+    return res.json(completeLogin(user, req));
+  }
+
   const user = await User.findOne({ email });
   if (!user) throw new ApiError(404, 'Account not found.');
   await record.deleteOne();
@@ -172,8 +235,14 @@ exports.resendOtp = asyncHandler(async (req, res) => {
   const email = normEmail(req.body.email);
   const purpose = req.body.purpose === 'login' ? 'login' : 'register';
   const user = await User.findOne({ email, role: 'user' });
+  const pendingSignup = purpose === 'register'
+    ? await Otp.findOne({ email, purpose: 'register', pendingSignup: { $exists: true } })
+    : null;
   let devOtp;
-  if (user && (purpose === 'login' || !user.isVerified)) {
+  if (pendingSignup) {
+    limitOtpRequest(email, req);
+    devOtp = (await issuePendingSignupOtp(pendingSignup.pendingSignup.toObject())).devOtp;
+  } else if (user && (purpose === 'login' || !user.isVerified)) {
     limitOtpRequest(user.email, req);
     devOtp = (await issueOtp(user, purpose)).devOtp;
   }

@@ -19,6 +19,7 @@ export default function Register() {
   const [otpStep, setOtpStep] = useState(null);
   const [otp, setOtp] = useState('');
   const [infoModal, setInfoModal] = useState('');
+  const [infoMessage, setInfoMessage] = useState('');
   const [resendSeconds, setResendSeconds] = useState(0);
 
   const emailValidation = validateEmail(form.email);
@@ -39,7 +40,7 @@ export default function Register() {
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const submit = async (e) => {
-    e.preventDefault(); setError('');
+    e.preventDefault(); setError(''); setInfoMessage('');
     const emailValidation = validateEmail(form.email);
     if (!emailValidation.valid) { setError(emailValidation.error); return; }
     if (!validPhone) { setError('Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.'); return; }
@@ -53,13 +54,14 @@ export default function Register() {
     finally { setBusy(false); }
   };
   const verifyOtp = async (e) => {
-    e.preventDefault(); setBusy(true); setError('');
+    e.preventDefault(); setBusy(true); setError(''); setInfoMessage('');
     try { const r=await api.post('/auth/verify-otp',{email:otpStep.email,otp,purpose:'register'}); setSession(r.data.token,r.data.user); navigate(back,{replace:true}); }
     catch(e){setError(errMsg(e));} finally{setBusy(false);}
   };
   const resend = async () => {
     if (resendSeconds) return;
-    try { const r=await api.post('/auth/resend-otp',{email:otpStep.email,purpose:'register'}); setInfo('A new code was sent.'); setOtpStep((s)=>({...s,devOtp:r.data.devOtp})); setResendSeconds(60); }
+    setError(''); setInfoMessage('');
+    try { const r=await api.post('/auth/resend-otp',{email:otpStep.email,purpose:'register'}); setInfoMessage('A new code was sent.'); setOtpStep((s)=>({...s,devOtp:r.data.devOtp})); setResendSeconds(60); }
     catch(e){setError(errMsg(e));}
   };
 
@@ -80,6 +82,7 @@ export default function Register() {
       {otpStep ? (
         <form onSubmit={verifyOtp} noValidate>
           {error&&<div className="alert alert-danger">{error}</div>}
+          {infoMessage&&<div className="alert alert-success">{infoMessage}</div>}
           {otpStep.devOtp&&<div className="alert alert-warning small">Development OTP: <strong>{otpStep.devOtp}</strong></div>}
           <p className="ps-auth-copy">Enter the 6-digit code sent to <strong>{otpStep.email}</strong>.</p>
           <input className="ps-auth-input otp-input" inputMode="numeric" maxLength="6" value={otp} onChange={(e)=>setOtp(e.target.value.replace(/\D/g,''))} autoFocus />
