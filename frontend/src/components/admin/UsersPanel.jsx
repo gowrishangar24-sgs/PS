@@ -25,11 +25,13 @@ export default function UsersPanel() {
       {error && <div className="alert alert-danger py-2">{error}</div>}
       <div className="table-responsive panel p-0">
         <table className="table align-middle mb-0 ps-table">
-          <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Verified</th><th>Bids</th><th>Last login</th><th>Joined</th></tr></thead>
+          <thead><tr><th>Name</th><th>Email</th><th>Mobile Number</th><th>Verified</th><th>Bids</th><th>Last login</th><th>Joined</th></tr></thead>
           <tbody>
             {data.items.map((u) => (
               <tr key={u._id}>
-                <td>{u.name}</td><td>{u.email}</td><td>{u.phone}</td>
+                <td>{u.name}</td><td>{u.email}</td><td>{u.phone
+                  ? <a href={`tel:+91${String(u.phone).replace(/\D/g, '').slice(-10)}`}>{u.phone}</a>
+                  : <span className="text-muted">Not provided</span>}</td>
                 <td>{u.isVerified ? <span className="badge bg-success">Yes</span> : <span className="badge bg-warning text-dark">No</span>}</td>
                 <td>{u.bidsCount}</td><td className="small">{fmtDate(u.lastLoginAt)}</td><td className="small">{fmtDate(u.createdAt)}</td>
               </tr>

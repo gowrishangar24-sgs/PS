@@ -64,7 +64,7 @@ export default function BidsPanel() {
             const name = card.user.name || 'Customer';
             const initial = name.trim().charAt(0).toUpperCase();
             const username = card.user.username ? `@${card.user.username}` : '';
-            const phone = card.user.phone ? ` · ${card.user.phone}` : '';
+            const phone = String(card.user.phone || '').replace(/\D/g, '').slice(-10);
             const used = card.bids.length;
             const highest = card.bids.length ? Math.max(...card.bids.map((bid) => bid.amount)) : 0;
             return (
@@ -77,7 +77,10 @@ export default function BidsPanel() {
                         <strong>{name}</strong>
                         {username && <span className="username-pill">{username}</span>}
                       </div>
-                      <div className="customer-contact">{card.user.email || '—'}{phone}</div>
+                      <div className="customer-contact">{card.user.email || '—'}</div>
+                      <div className="customer-contact">Mobile: {phone
+                        ? <a href={`tel:+91${phone}`}>{card.user.phone}</a>
+                        : <span className="text-muted">Not provided</span>}</div>
                     </div>
                   </div>
                   <div className="customer-bid-vehicle">

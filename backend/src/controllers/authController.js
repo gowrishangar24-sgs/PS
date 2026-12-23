@@ -10,6 +10,7 @@ const { sendMail } = require('../services/mailService');
 const tpl = require('../services/emailTemplates');
 const { normalizeEmail, validateEmail, hasMxRecords } = require('../utils/emailValidation');
 const { consumeOtpRequest } = require('../utils/otpRequestLimit');
+const { normalizeIndianMobile, isValidIndianMobile } = require('../utils/indianMobile');
 
 const sha = (v) => crypto.createHash('sha256').update(String(v)).digest('hex');
 const normEmail = normalizeEmail;
@@ -99,7 +100,7 @@ exports.register = asyncHandler(async (req, res) => {
   const name = String(req.body.name || '').trim();
   const contact = String(req.body.contact || '').trim();
   const email = normEmail(req.body.email || (contact.includes('@') ? contact : ''));
-  const phone = normPhone10(req.body.phone || (!contact.includes('@') ? contact : ''));
+  const phone = normalizeIndianMobile(req.body.phone);
   const password = String(req.body.password || '');
   const username = normUsername(req.body.username);
   const dob = dobFromRequest(req.body);
@@ -113,7 +114,7 @@ exports.register = asyncHandler(async (req, res) => {
   if (password.length < 8) throw new ApiError(400, 'Password must be at least 8 characters.');
   if (!username || !/^[a-z0-9._]{3,24}$/.test(username)) throw new ApiError(400, 'Username must be 3–24 characters using lowercase letters, numbers, dots or underscores.');
   if (!dob || !isAdult(dob)) throw new ApiError(400, 'You must be at least 18 years old to register.');
-  if (phone && phone.length !== 10) throw new ApiError(400, 'Please enter a valid 10-digit Indian mobile number.');
+  if (!isValidIndianMobile(phone)) throw new ApiError(400, 'Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.');
   if (env.adminEmails().includes(email)) throw new ApiError(409, 'This email is reserved. Please use a different one.');
 
   if (await User.findOne({ email })) throw new ApiError(409, 'An account with this email already exists. Please sign in.');

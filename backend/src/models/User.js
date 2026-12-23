@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { Schema } = mongoose;
+const { normalizeIndianMobile, isValidIndianMobile } = require('../utils/indianMobile');
 
 const userSchema = new Schema(
   {
@@ -19,8 +20,8 @@ const userSchema = new Schema(
 
 userSchema.pre('validate', function normalizePhone(next) {
   if (this.phone) {
-    const digits = String(this.phone).replace(/\D/g, '');
-    this.phone = digits.slice(-10);
+    const mobile = normalizeIndianMobile(this.phone);
+    if (isValidIndianMobile(mobile)) this.phone = mobile;
   }
   if (this.username) this.username = String(this.username).trim().toLowerCase();
   next();
