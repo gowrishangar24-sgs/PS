@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { PhoneIcon } from './Icons.jsx';
+import HomeBrandLink from './HomeBrandLink.jsx';
 
 const LINKS = [
   { label: 'Home', to: '/', hash: '' },
@@ -51,10 +52,10 @@ export default function Navbar() {
   return (
     <header className="ps-navbar">
       <div className="container ps-navbar-row">
-        <Link to="/" className="ps-brand text-decoration-none" onClick={() => setOpen(false)}>
+        <HomeBrandLink className="ps-brand text-decoration-none" onClick={() => setOpen(false)}>
           <span className="ps-brand-name">Planet Salvage</span>
           <span className="ps-brand-tag">Makes your money worth</span>
-        </Link>
+        </HomeBrandLink>
 
         <div className="ps-mobile-controls d-lg-none">
           <Link className="ps-mobile-login" to={mobileAccount.to} onClick={() => setOpen(false)}>{mobileAccount.label}</Link>

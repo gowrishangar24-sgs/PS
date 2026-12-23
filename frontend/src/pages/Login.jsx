@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import AuthShell from '../components/AuthShell.jsx';
 import { normalizeEmail, validateEmail } from '../utils/emailValidation';
 import { cooldownSecondsFromError } from '../services/cooldown';
+import HomeBrandLink from '../components/HomeBrandLink.jsx';
 
 export default function Login() {
   const { setSession } = useAuth();
@@ -173,7 +174,7 @@ export default function Login() {
           </form>
         )
       )}
-      <div className="ps-auth-brand-signature"><svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="#0a3b82" strokeWidth="1.8"><path d="M16 2l10 4v8c0 7-4 12-10 16C10 26 6 21 6 14V6z"/><path d="M10 16l3-5h7l3 5v6h-2v-2H12v2h-2z"/></svg><div><strong>Planet Salvage</strong><span>Makes your money worth</span></div></div>
+      <HomeBrandLink className="ps-auth-brand-signature"><svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="#0a3b82" strokeWidth="1.8"><path d="M16 2l10 4v8c0 7-4 12-10 16C10 26 6 21 6 14V6z"/><path d="M10 16l3-5h7l3 5v6h-2v-2H12v2h-2z"/></svg><div><strong>Planet Salvage</strong><span>Makes your money worth</span></div></HomeBrandLink>
     </AuthShell>
   );
 }

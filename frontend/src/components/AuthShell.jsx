@@ -1,14 +1,14 @@
-import { Link } from 'react-router-dom';
 import { ShieldIcon } from './Icons.jsx';
+import HomeBrandLink from './HomeBrandLink.jsx';
 
 export default function AuthShell({ title, subtitle, children, footer, variant = 'user', brand = true }) {
   return (
     <div className="ps-auth-page">
       <main className="ps-auth-main">
-        <Link to="/" className="auth-brand text-decoration-none">
+        <HomeBrandLink className="auth-brand text-decoration-none">
           {brand && <svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="#0a3b82" strokeWidth="1.8"><path d="M16 2l10 4v8c0 7-4 12-10 16C10 26 6 21 6 14V6z"/><path d="M10 16l3-5h7l3 5v6h-2v-2H12v2h-2z"/><circle cx="13" cy="17" r="1"/><circle cx="20" cy="17" r="1"/></svg>}
           <div><span>Planet Salvage</span><small>Makes your money worth</small></div>
-        </Link>
+        </HomeBrandLink>
         <div className="auth-card">
           <h1>{title}</h1>
           <p className="text-muted mb-4">{subtitle}</p>

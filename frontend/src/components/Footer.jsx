@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { PhoneIcon, MailIcon, PinIcon, WhatsappIcon, InstagramIcon } from './Icons.jsx';
+import HomeBrandLink from './HomeBrandLink.jsx';
 
 export default function Footer({ config }) {
   const c = config?.contact || {};
@@ -9,7 +10,7 @@ export default function Footer({ config }) {
       <div className="container">
         <div className="row g-4">
           <div className="col-lg-3 col-md-6">
-            <div className="footer-brand">Planet Salvage</div>
+            <HomeBrandLink className="footer-brand">Planet Salvage</HomeBrandLink>
             <p className="footer-tag">Makes your money worth</p>
             <p className="footer-text">India's trusted salvage auction platform.</p>
             <div className="footer-social">

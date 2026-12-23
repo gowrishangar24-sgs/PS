@@ -9,6 +9,7 @@ import InquiriesPanel from '../components/admin/InquiriesPanel.jsx';
 import ConfigPanel from '../components/admin/ConfigPanel.jsx';
 import EmailLogsPanel from '../components/admin/EmailLogsPanel.jsx';
 import BannersPanel from '../components/admin/BannersPanel.jsx';
+import HomeBrandLink from '../components/HomeBrandLink.jsx';
 
 // Admin 1: vehicle ads first.  Admin 2: live operations first (and can also manage vehicles).
 const TABS = {
@@ -45,7 +46,7 @@ export default function AdminDashboard({ slot, initialTab }) {
       <header className="admin-top">
         <div className="container-fluid d-flex align-items-center justify-content-between py-2 px-3 px-lg-4">
           <div className="d-flex align-items-center gap-3">
-            <Link to="/" className="admin-brand text-decoration-none">Planet Salvage</Link>
+            <HomeBrandLink className="admin-brand text-decoration-none">Planet Salvage</HomeBrandLink>
             <span className="badge bg-light text-dark">Admin {slot}</span>
           </div>
           <div className="d-flex align-items-center gap-3 small">
