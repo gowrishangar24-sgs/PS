@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { ShieldIcon } from './Icons.jsx';
 import HomeBrandLink from './HomeBrandLink.jsx';
 
