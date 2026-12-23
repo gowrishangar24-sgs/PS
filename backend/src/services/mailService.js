@@ -8,6 +8,9 @@ function getTransporter() {
     transporter = nodemailer.createTransport({
       service: 'gmail',
       auth: { user: env.MAIL_USER, pass: env.MAIL_PASS },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
     });
   }
   return transporter;
@@ -22,21 +25,45 @@ async function sendMail({ eventType, to, subject, html, text, meta = {} }) {
   let status = 'sent';
   let errorMessage = '';
 
-  if (!env.smtpConfigured()) {
+  if (!env.emailConfigured()) {
     status = 'pending_smtp';
-    console.log('\n[EMAIL - SMTP not configured, logged only]');
+    console.log('\n[EMAIL - provider not configured, logged only]');
     console.log('  To     :', recipients.join(', '));
     console.log('  Subject:', subject);
     console.log('  Preview:', (text || html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 300), '\n');
   } else {
     try {
-      await getTransporter().sendMail({
-        from: `"${env.MAIL_FROM_NAME}" <${env.MAIL_USER}>`,
-        to: recipients.join(','),
-        subject,
-        html,
-        text,
-      });
+      if (env.BREVO_API_KEY) {
+        const senderEmail = env.BREVO_SENDER_EMAIL || env.MAIL_USER;
+        if (!senderEmail) throw new Error('BREVO_SENDER_EMAIL or MAIL_USER must be configured.');
+        const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+          method: 'POST',
+          headers: {
+            'api-key': env.BREVO_API_KEY,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            sender: { name: env.MAIL_FROM_NAME, email: senderEmail },
+            to: recipients.map((email) => ({ email })),
+            subject,
+            htmlContent: html,
+            textContent: text,
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!response.ok) {
+          const responseText = await response.text();
+          throw new Error(`Brevo email API returned ${response.status}${responseText ? `: ${responseText.slice(0, 500)}` : ''}`);
+        }
+      } else {
+        await getTransporter().sendMail({
+          from: `"${env.MAIL_FROM_NAME}" <${env.MAIL_USER}>`,
+          to: recipients.join(','),
+          subject,
+          html,
+          text,
+        });
+      }
     } catch (err) {
       status = 'failed';
       errorMessage = err.message;

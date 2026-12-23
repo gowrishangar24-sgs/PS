@@ -12,6 +12,8 @@ const env = {
   // Gmail displays app passwords with spaces; strip them.
   MAIL_PASS: (process.env.MAIL_PASS || '').replace(/\s+/g, ''),
   MAIL_FROM_NAME: process.env.MAIL_FROM_NAME || 'Planet Salvage',
+  BREVO_API_KEY: (process.env.BREVO_API_KEY || '').trim(),
+  BREVO_SENDER_EMAIL: (process.env.BREVO_SENDER_EMAIL || '').trim(),
   ADMIN1_EMAIL: (process.env.ADMIN1_EMAIL || 'admin1@planetsalvages.com').toLowerCase().trim(),
   ADMIN1_PASSWORD: process.env.ADMIN1_PASSWORD || 'Admin1@12345',
   ADMIN2_EMAIL: (process.env.ADMIN2_EMAIL || 'admin2@planetsalvages.com').toLowerCase().trim(),
@@ -24,6 +26,9 @@ const env = {
   },
   smtpConfigured() {
     return Boolean(this.MAIL_USER && this.MAIL_PASS);
+  },
+  emailConfigured() {
+    return Boolean(this.BREVO_API_KEY || this.smtpConfigured());
   },
 };
 

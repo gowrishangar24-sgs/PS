@@ -55,9 +55,9 @@ async function issueOtp(user, purpose) {
     text: mail.text,
     meta: { email: user.email, purpose },
   });
-  if (!env.smtpConfigured()) console.log(`\n[DEV OTP] ${purpose} code for ${user.email}: ${otp}\n`);
-  // In local dev without SMTP the OTP is returned so the flow can still be tested.
-  const devOtp = !env.smtpConfigured() && env.NODE_ENV !== 'production' ? otp : undefined;
+  if (!env.emailConfigured()) console.log(`\n[DEV OTP] ${purpose} code for ${user.email}: ${otp}\n`);
+  // In local dev without an email provider the OTP is returned for testing.
+  const devOtp = !env.emailConfigured() && env.NODE_ENV !== 'production' ? otp : undefined;
   return { status, devOtp };
 }
 
@@ -242,7 +242,14 @@ exports.forgotPassword = asyncHandler(async (req, res) => {
     user = candidates.find((u) => normPhone10(u.phone) === phone) || null;
   }
   let devOtp;
-  if (user) devOtp = (await issueOtp(user, 'reset')).devOtp;
+  if (user) {
+    const result = await issueOtp(user, 'reset');
+    devOtp = result.devOtp;
+    if (result.status === 'failed' || (result.status === 'pending_smtp' && env.NODE_ENV === 'production')) {
+      await Otp.deleteMany({ email: user.email, purpose: 'reset' });
+      throw new ApiError(502, 'Unable to send the password reset code right now. Please try again later.');
+    }
+  }
   res.json({ message: 'If a matching account exists, a 6-digit reset code has been sent.', devOtp });
 });
 

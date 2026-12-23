@@ -56,11 +56,11 @@ export default function Login() {
   };
   const sendReset=async()=>{
     setError('');setBusy(true);
-    try{const r=await api.post('/auth/forgot-password',{identifier:identifier||email});setEmail(r.data.email||email);setResetStep(2);setDevOtp(r.data.devOtp||'');setResendSeconds(60);}catch(e){setError(errMsg(e));}finally{setBusy(false);}
+    try{const r=await api.post('/auth/forgot-password',{identifier:identifier||email},{timeout:70000});setEmail(r.data.email||email);setResetStep(2);setDevOtp(r.data.devOtp||'');setResendSeconds(60);}catch(e){setError(errMsg(e));}finally{setBusy(false);}
   };
   const resetPassword=async(e)=>{
     e.preventDefault();setError('');setBusy(true);
-    try{const r=await api.post('/auth/reset-password',{email,otp,password:newPassword});setSuccess(r.data.message);setMode('password');setResetStep(1);setOtp('');setNewPassword('');}catch(e){setError(errMsg(e));}finally{setBusy(false);}
+    try{const r=await api.post('/auth/reset-password',{email,otp,password:newPassword},{timeout:70000});setSuccess(r.data.message);setMode('password');setResetStep(1);setOtp('');setNewPassword('');}catch(e){setError(errMsg(e));}finally{setBusy(false);}
   };
 
   return (
