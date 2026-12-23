@@ -54,6 +54,22 @@ export default function App() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/admin-1/banners"
+        element={
+          <ProtectedRoute roles={['admin1']}>
+            <AdminDashboard slot={1} initialTab="banners" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin-2/banners"
+        element={
+          <ProtectedRoute roles={['admin2']}>
+            <AdminDashboard slot={2} initialTab="banners" />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/admin-1/vehicles/new" element={<ProtectedRoute roles={['admin1']}><PostVehiclePage /></ProtectedRoute>} />
       <Route path="/admin-1/vehicles/:id/edit" element={<ProtectedRoute roles={['admin1']}><PostVehiclePage /></ProtectedRoute>} />
       <Route path="/admin-2/vehicles/new" element={<ProtectedRoute roles={['admin2']}><PostVehiclePage /></ProtectedRoute>} />

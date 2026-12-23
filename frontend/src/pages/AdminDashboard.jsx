@@ -15,6 +15,7 @@ const TABS = {
   1: [
     ['vehicles', 'Vehicle ads', VehicleManager],
     ['bids', 'Bids', BidsPanel],
+    ['banners', 'Homepage Banners', BannersPanel],
     ['logs', 'Email logs', EmailLogsPanel],
     ['overview', 'Overview', Overview],
   ],
@@ -30,11 +31,13 @@ const TABS = {
   ],
 };
 
-export default function AdminDashboard({ slot }) {
+export default function AdminDashboard({ slot, initialTab }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const tabs = TABS[slot];
-  const [active, setActive] = useState(tabs[0][0]);
+  const [active, setActive] = useState(() => (
+    initialTab && tabs.some(([key]) => key === initialTab) ? initialTab : tabs[0][0]
+  ));
   const Panel = tabs.find((t) => t[0] === active)[2];
 
   return (
