@@ -4,6 +4,7 @@ import api, { errMsg } from '../services/api';
 import { useAuth } from '../context/AuthContext.jsx';
 import AuthShell from '../components/AuthShell.jsx';
 import { normalizeEmail, validateEmail } from '../utils/emailValidation';
+import { cooldownSecondsFromError } from '../services/cooldown';
 
 export default function Login() {
   const { setSession } = useAuth();
@@ -27,6 +28,7 @@ export default function Login() {
   const [error,setError]=useState('');
   const [success,setSuccess]=useState('');
   const [resendSeconds,setResendSeconds]=useState(0);
+  const [cooldownSeconds,setCooldownSeconds]=useState(0);
   const [devOtp,setDevOtp]=useState('');
 
   const clearResetFields=()=>{
@@ -38,6 +40,11 @@ export default function Login() {
   };
 
   useEffect(()=>{ if(!resendSeconds)return; const t=setTimeout(()=>setResendSeconds((n)=>n-1),1000); return()=>clearTimeout(t); },[resendSeconds]);
+  useEffect(()=>{
+    if(!cooldownSeconds)return undefined;
+    const timer=window.setInterval(()=>setCooldownSeconds((seconds)=>Math.max(seconds-1,0)),1000);
+    return()=>window.clearInterval(timer);
+  },[cooldownSeconds>0]);
   useEffect(()=>{
     if(mode==='forgot'&&resetStep===2&&!resetEmail){
       clearResetFields();
@@ -64,7 +71,7 @@ export default function Login() {
   const sendOtp=async()=>{
     setError(''); setBusy(true);
     try{const target=email||identifier;if(!target){setError('Enter your registered email or account identifier.');return;}const r=await api.post('/auth/request-login-otp',{email:target.includes('@')?target:''});setOtpStep(true);setEmail(target.includes('@')?target:'');setDevOtp(r.data.devOtp||'');setResendSeconds(60);}
-    catch(e){setError(errMsg(e));}finally{setBusy(false);}
+    catch(e){const cooldown=cooldownSecondsFromError(e);if(cooldown){setCooldownSeconds(cooldown);setError('');}else setError(errMsg(e));}finally{setBusy(false);}
   };
   const verifyOtp=async(e)=>{
     e.preventEvent?.();
@@ -86,13 +93,12 @@ export default function Login() {
         setResendSeconds(60);
       }
     }catch(e){
-      const retryAfter=Number(e?.response?.data?.retryAfterSeconds);
-      if(retryAfter>0)setResendSeconds(retryAfter);
-      setError(errMsg(e));
+      const cooldown=cooldownSecondsFromError(e);
+      if(cooldown){setCooldownSeconds(cooldown);setError('');}else setError(errMsg(e));
     }finally{setBusy(false);}
   };
   const resendReset=async()=>{
-    if(!resetEmail||resendSeconds>0||busy)return;
+    if(!resetEmail||resendSeconds>0||cooldownSeconds>0||busy)return;
     setError('');setBusy(true);
     try{
       const r=await api.post('/auth/forgot-password',{email:resetEmail},{timeout:70000});
@@ -100,9 +106,8 @@ export default function Login() {
       setDevOtp(r.data?.devOtp||'');
       setResendSeconds(60);
     }catch(e){
-      const retryAfter=Number(e?.response?.data?.retryAfterSeconds);
-      if(retryAfter>0)setResendSeconds(retryAfter);
-      setError(errMsg(e));
+      const cooldown=cooldownSecondsFromError(e);
+      if(cooldown){setCooldownSeconds(cooldown);setError('');}else setError(errMsg(e));
     }finally{setBusy(false);}
   };
   const resetPassword=async(e)=>{
@@ -120,6 +125,7 @@ export default function Login() {
   return (
     <AuthShell title={mode==='forgot'?'Reset your password':otpStep?'Verify with Email OTP':'Log into Planet Salvage'} subtitle={mode==='forgot'?(resetStep===1?'Send a reset code to your registered email.':'Enter the code and choose a new password.'):(otpStep?'Use the 6-digit code sent to your email.':'Access live salvage auctions and your bid history.')}>
       {success&&<div className="alert alert-success">{success}</div>}
+      {cooldownSeconds>0&&<div className="alert alert-danger" role="status" aria-live="polite">Please wait {cooldownSeconds} second{cooldownSeconds===1?'':'s'} before requesting another code.</div>}
       {error&&<div className="alert alert-danger">{error}</div>}
       {mode==='password'&&!otpStep&&(
         <form onSubmit={submit} noValidate>
@@ -136,7 +142,7 @@ export default function Login() {
         !email?(
           <form onSubmit={(e)=>{e.preventDefault();sendOtp();}}><input className="ps-auth-input" type="email" placeholder="Registered email address" value={email} onChange={(e)=>setEmail(e.target.value)} /><button className="ps-auth-primary" disabled={!email||busy}>Send 6-digit code</button><button type="button" className="ps-auth-link" onClick={()=>{setMode('password');setOtpStep(false);}}>Use password instead</button></form>
         ):(
-          <form onSubmit={verifyLoginOtp}><p className="ps-auth-copy">Enter the 6-digit code sent to <strong>{email}</strong>.</p>{devOtp&&<div className="alert alert-warning small">Development OTP: <strong>{devOtp}</strong></div>}<input className="ps-auth-input otp-input" inputMode="numeric" maxLength="6" value={otp} onChange={(e)=>setOtp(e.target.value.replace(/\D/g,''))} /><button className="ps-auth-primary" disabled={otp.length!==6||busy}>Verify code</button><button type="button" className="ps-auth-link" disabled={resendSeconds>0} onClick={sendOtp}>{resendSeconds?`Resend in ${resendSeconds}s`:'Resend code'}</button><button type="button" className="ps-auth-link" onClick={()=>{setMode('password');setOtpStep(false);setEmail('');}}>Use password instead</button></form>
+          <form onSubmit={verifyLoginOtp}><p className="ps-auth-copy">Enter the 6-digit code sent to <strong>{email}</strong>.</p>{devOtp&&<div className="alert alert-warning small">Development OTP: <strong>{devOtp}</strong></div>}<input className="ps-auth-input otp-input" inputMode="numeric" maxLength="6" value={otp} onChange={(e)=>setOtp(e.target.value.replace(/\D/g,''))} /><button className="ps-auth-primary" disabled={otp.length!==6||busy}>Verify code</button><button type="button" className="ps-auth-link" disabled={resendSeconds>0||cooldownSeconds>0} onClick={sendOtp}>{Math.max(resendSeconds,cooldownSeconds)?`Resend in ${Math.max(resendSeconds,cooldownSeconds)}s`:'Resend code'}</button><button type="button" className="ps-auth-link" onClick={()=>{setMode('password');setOtpStep(false);setEmail('');}}>Use password instead</button></form>
         )
       )}
       {mode==='forgot'&&(
@@ -144,7 +150,7 @@ export default function Login() {
           <form onSubmit={(e)=>{e.preventDefault();sendReset();}} noValidate>
             <input className="ps-auth-input" type="email" autoComplete="email" placeholder="Registered email address" value={identifier} onChange={(e)=>setIdentifier(e.target.value)} />
             {identifier&&!resetEmailValidation.valid&&<div className="alert alert-danger small py-2" role="alert">{resetEmailValidation.error}</div>}
-            <button className="ps-auth-primary" disabled={!resetEmailValidation.valid||busy}>Send reset code</button>
+            <button className="ps-auth-primary" disabled={!resetEmailValidation.valid||busy||cooldownSeconds>0}>Send reset code</button>
             <button type="button" className="ps-auth-link" onClick={()=>{clearResetFields();setResetEmail('');setResendSeconds(0);setMode('password');}}>Back to login</button>
           </form>
         ):(
@@ -162,7 +168,7 @@ export default function Login() {
             </div>
             {confirmPasswordMismatch&&<div className="alert alert-danger small py-2" role="alert">Passwords do not match</div>}
             <button className="ps-auth-primary" disabled={!resetEmail||!/^\d{6}$/.test(otp)||newPassword.length<8||confirmPassword!==newPassword||busy}>Reset password</button>
-            <button type="button" className="ps-auth-link" disabled={resendSeconds>0||busy} onClick={resendReset}>{resendSeconds?`Resend code in ${resendSeconds}s`:'Resend code'}</button>
+            <button type="button" className="ps-auth-link" disabled={resendSeconds>0||cooldownSeconds>0||busy} onClick={resendReset}>{Math.max(resendSeconds,cooldownSeconds)?`Resend code in ${Math.max(resendSeconds,cooldownSeconds)}s`:'Resend code'}</button>
             <button type="button" className="ps-auth-link" onClick={()=>{setIdentifier(resetEmail);clearResetFields();setResetEmail('');setResendSeconds(0);setResetStep(1);setError('');}}>Back</button>
           </form>
         )

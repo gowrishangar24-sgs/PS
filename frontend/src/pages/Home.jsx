@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
-import api from '../services/api';
+import api, { imgUrl } from '../services/api';
 import VehicleCard from '../components/VehicleCard.jsx';
 import InquiryModal from '../components/InquiryModal.jsx';
 import {
@@ -34,18 +34,24 @@ function Hero({ config }) {
   const [imageSources, setImageSources] = useState(() => heroSlides.map((slide) => slide.image));
   const touchStart = useRef(0);
 
-  const slides = useMemo(() => heroSlides.map((slide, index) => (
-    index === 0
-      ? {
-          ...slide,
-          line1: h?.line1 || slide.line1,
-          line2: h?.line2 || slide.line2,
-          line3: h?.line3 || slide.line3,
-          subtitle: h?.subtitle || slide.subtitle,
-          tagline: h?.tagline || slide.tagline,
-        }
-      : slide
-  )), [h]);
+  const slides = useMemo(() => {
+    const hasConfiguredSlides = Array.isArray(config.banners) && config.banners.length > 0;
+    const source = hasConfiguredSlides ? config.banners : heroSlides;
+    return source.map((slide, index) => ({
+      ...slide,
+      fallback: slide.fallback || '/images/hero-cars.svg',
+      line1: !hasConfiguredSlides && index === 0 ? h?.line1 || slide.line1 : slide.line1,
+      line2: !hasConfiguredSlides && index === 0 ? h?.line2 || slide.line2 : slide.line2,
+      line3: !hasConfiguredSlides && index === 0 ? h?.line3 || slide.line3 : slide.line3,
+      subtitle: !hasConfiguredSlides && index === 0 ? h?.subtitle || slide.subtitle : slide.subtitle,
+      tagline: !hasConfiguredSlides && index === 0 ? h?.tagline || slide.tagline : slide.tagline,
+    }));
+  }, [config.banners, h]);
+
+  useEffect(() => {
+    setImageSources(slides.map((slide) => slide.image || slide.fallback));
+    setActive((index) => Math.min(index, slides.length - 1));
+  }, [slides]);
 
   const goTo = (index) => setActive((index + slides.length) % slides.length);
 
@@ -94,12 +100,12 @@ function Hero({ config }) {
         {slides.map((slide, index) => (
           <div
             className={`hero-slide ${index === active ? 'active' : ''}`}
-            key={slide.line1}
+            key={`hero-slide-${index}`}
             aria-hidden={index !== active}
           >
             <img
               className="hero-slide-image"
-              src={imageSources[index]}
+              src={imgUrl(imageSources[index])}
               alt=""
               draggable="false"
               onError={() => handleImageError(index)}
@@ -136,7 +142,7 @@ function Hero({ config }) {
         {slides.map((slide, index) => (
           <button
             type="button"
-            key={slide.line1}
+            key={`hero-indicator-${index}`}
             className={index === active ? 'active' : ''}
             aria-label={`Go to slide ${index + 1}`}
             aria-current={index === active ? 'true' : undefined}

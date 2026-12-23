@@ -11,6 +11,15 @@ const siteConfigSchema = new Schema(
       subtitle: String,
       tagline: String,
     },
+    banners: [{
+      _id: false,
+      image: String,
+      line1: String,
+      line2: String,
+      line3: String,
+      subtitle: String,
+      tagline: String,
+    }],
     stats: [{ _id: false, value: String, label: String }],
     bank: {
       bankName: String,

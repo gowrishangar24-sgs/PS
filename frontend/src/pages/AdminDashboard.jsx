@@ -8,6 +8,7 @@ import UsersPanel from '../components/admin/UsersPanel.jsx';
 import InquiriesPanel from '../components/admin/InquiriesPanel.jsx';
 import ConfigPanel from '../components/admin/ConfigPanel.jsx';
 import EmailLogsPanel from '../components/admin/EmailLogsPanel.jsx';
+import BannersPanel from '../components/admin/BannersPanel.jsx';
 
 // Admin 1: vehicle ads first.  Admin 2: live operations first (and can also manage vehicles).
 const TABS = {
@@ -23,6 +24,7 @@ const TABS = {
     ['vehicles', 'Vehicle ads', VehicleManager],
     ['users', 'Customers', UsersPanel],
     ['inquiries', 'Inquiries', InquiriesPanel],
+    ['banners', 'Homepage Banners', BannersPanel],
     ['config', 'Site & bank config', ConfigPanel],
     ['logs', 'Email logs', EmailLogsPanel],
   ],

@@ -8,6 +8,8 @@ const SiteConfig = require('../models/SiteConfig');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { escapeRegex } = require('../utils/format');
+const defaults = require('../config/defaultSiteConfig');
+const { processUploadedFiles } = require('../middleware/upload');
 
 exports.stats = asyncHandler(async (req, res) => {
   const now = new Date();
@@ -106,6 +108,74 @@ exports.updateSiteConfig = asyncHandler(async (req, res) => {
   const cfg = await SiteConfig.findOneAndUpdate({ key: 'main' }, { $set }, { new: true, upsert: true });
   res.json({ config: cfg });
 });
+
+exports.updateHeroBanners = asyncHandler(async (req, res) => {
+  let banners;
+  let fileIndexes;
+  try {
+    banners = typeof req.body.banners === 'string' ? JSON.parse(req.body.banners) : req.body.banners;
+    fileIndexes = typeof req.body.fileIndexes === 'string' ? JSON.parse(req.body.fileIndexes) : (req.body.fileIndexes || []);
+  } catch {
+    throw new ApiError(400, 'Invalid banner data.');
+  }
+  if (!Array.isArray(banners) || banners.length < 1 || banners.length > 5) {
+    throw new ApiError(400, 'Add between 1 and 5 homepage banners.');
+  }
+  if (!Array.isArray(fileIndexes) || fileIndexes.length !== (req.files || []).length) {
+    throw new ApiError(400, 'Invalid banner image uploads.');
+  }
+  const uploadedIndexSet = new Set();
+  fileIndexes.forEach((index) => {
+    if (!Number.isInteger(index) || index < 0 || index >= banners.length || uploadedIndexSet.has(index)) {
+      throw new ApiError(400, 'Invalid banner image upload index.');
+    }
+    uploadedIndexSet.add(index);
+  });
+
+  const currentConfig = await SiteConfig.findOne({ key: 'main' }).lean();
+  const currentBanners = Array.isArray(currentConfig?.banners) && currentConfig.banners.length
+    ? currentConfig.banners
+    : defaults.banners;
+  const normalized = banners.map((item, index) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw new ApiError(400, `Banner ${index + 1} is invalid.`);
+    }
+    const banner = {
+      image: String(item.image || '').trim() || currentBanners[index]?.image || defaults.banners[index % defaults.banners.length].image,
+      line1: String(item.line1 || '').trim(),
+      line2: String(item.line2 || '').trim(),
+      line3: String(item.line3 || '').trim(),
+      subtitle: String(item.subtitle || '').trim(),
+      tagline: String(item.tagline || '').trim(),
+    };
+    if (!banner.line1) throw new ApiError(400, `Banner ${index + 1} needs a headline.`);
+    if (!uploadedIndexSet.has(index) && !isValidBannerImageUrl(banner.image)) {
+      throw new ApiError(400, `Banner ${index + 1} needs a valid HTTP(S) image URL.`);
+    }
+    return banner;
+  });
+
+  const uploadedUrls = await processUploadedFiles(req.files || []);
+  fileIndexes.forEach((index, uploadIndex) => {
+    normalized[index].image = uploadedUrls[uploadIndex];
+  });
+  const config = await SiteConfig.findOneAndUpdate(
+    { key: 'main' },
+    { $set: { banners: normalized } },
+    { new: true, upsert: true }
+  );
+  res.json({ config });
+});
+
+function isValidBannerImageUrl(value) {
+  if (/^\/(?:images|uploads)\//i.test(value) && !value.split('/').includes('..')) return true;
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:'].includes(url.protocol) && Boolean(url.hostname) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
 
 exports.inquiries = asyncHandler(async (req, res) => {
   const q = {};

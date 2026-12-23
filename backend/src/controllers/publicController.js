@@ -11,7 +11,25 @@ const tpl = require('../services/emailTemplates');
 
 exports.siteConfig = asyncHandler(async (req, res) => {
   const cfg = await SiteConfig.findOne({ key: 'main' }).lean();
-  res.json({ config: cfg || defaults });
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
+  if (!cfg) return res.json({ config: defaults });
+  const banners = Array.isArray(cfg.banners) && cfg.banners.length
+    ? cfg.banners
+    : defaults.banners.map((banner, index) => {
+      const hero = cfg.hero || {};
+      if (index !== 0) return banner;
+      return {
+        ...banner,
+        line1: hero.line1 || banner.line1,
+        line2: hero.line2 || banner.line2,
+        line3: hero.line3 || banner.line3,
+        subtitle: hero.subtitle || banner.subtitle,
+        tagline: hero.tagline || banner.tagline,
+      };
+    });
+  res.json({ config: { ...defaults, ...cfg, banners } });
 });
 
 exports.createInquiry = asyncHandler(async (req, res) => {
