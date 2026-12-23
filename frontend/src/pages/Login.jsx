@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import api, { errMsg } from '../services/api';
 import { useAuth } from '../context/AuthContext.jsx';
 import AuthShell from '../components/AuthShell.jsx';
+import { normalizeEmail, validateEmail } from '../utils/emailValidation';
 
 export default function Login() {
   const { setSession } = useAuth();
@@ -14,6 +15,7 @@ export default function Login() {
   const [password,setPassword]=useState('');
   const [showPassword,setShowPassword]=useState(false);
   const [email,setEmail]=useState('');
+  const [resetEmail,setResetEmail]=useState('');
   const [otp,setOtp]=useState('');
   const [newPassword,setNewPassword]=useState('');
   const [confirmPassword,setConfirmPassword]=useState('');
@@ -37,11 +39,11 @@ export default function Login() {
 
   useEffect(()=>{ if(!resendSeconds)return; const t=setTimeout(()=>setResendSeconds((n)=>n-1),1000); return()=>clearTimeout(t); },[resendSeconds]);
   useEffect(()=>{
-    if(mode==='forgot'&&resetStep===2&&!email){
+    if(mode==='forgot'&&resetStep===2&&!resetEmail){
       clearResetFields();
       setResetStep(1);
     }
-  },[mode,resetStep,email]);
+  },[mode,resetStep,resetEmail]);
 
   const finish=(r)=>{
     setSession(r.token,r.user);
@@ -72,19 +74,48 @@ export default function Login() {
     try{const r=await api.post('/auth/verify-login-otp',{email,otp});finish(r.data);}catch(e){setError(errMsg(e));}finally{setBusy(false);}
   };
   const sendReset=async()=>{
-    setError('');clearResetFields();setBusy(true);
-    try{const r=await api.post('/auth/forgot-password',{identifier:identifier||email},{timeout:70000});setEmail(r.data.email||email);setResetStep(2);setDevOtp(r.data.devOtp||'');setResendSeconds(60);}catch(e){setError(errMsg(e));}finally{setBusy(false);}
+    const validation=validateEmail(identifier);
+    if(!validation.valid){setError(validation.error);return;}
+    setError('');setResetEmail('');clearResetFields();setBusy(true);
+    try{
+      const r=await api.post('/auth/forgot-password',{email:validation.email},{timeout:70000});
+      if(r.status>=200&&r.status<300){
+        setResetEmail(normalizeEmail(r.data?.email||validation.email));
+        setResetStep(2);
+        setDevOtp(r.data?.devOtp||'');
+        setResendSeconds(60);
+      }
+    }catch(e){
+      const retryAfter=Number(e?.response?.data?.retryAfterSeconds);
+      if(retryAfter>0)setResendSeconds(retryAfter);
+      setError(errMsg(e));
+    }finally{setBusy(false);}
+  };
+  const resendReset=async()=>{
+    if(!resetEmail||resendSeconds>0||busy)return;
+    setError('');setBusy(true);
+    try{
+      const r=await api.post('/auth/forgot-password',{email:resetEmail},{timeout:70000});
+      setOtp('');
+      setDevOtp(r.data?.devOtp||'');
+      setResendSeconds(60);
+    }catch(e){
+      const retryAfter=Number(e?.response?.data?.retryAfterSeconds);
+      if(retryAfter>0)setResendSeconds(retryAfter);
+      setError(errMsg(e));
+    }finally{setBusy(false);}
   };
   const resetPassword=async(e)=>{
     e.preventDefault();setError('');
-    if(!email){setResetStep(1);return;}
+    if(!resetEmail){setResetStep(1);return;}
     if(!/^\d{6}$/.test(otp)){setError('Enter the 6-digit code.');return;}
     if(newPassword.length<8){setError('Password must be at least 8 characters.');return;}
     if(confirmPassword!==newPassword){setError('Passwords do not match.');return;}
     setBusy(true);
-    try{const r=await api.post('/auth/reset-password',{email,otp,password:newPassword},{timeout:70000});setSuccess(r.data.message);setMode('password');setResetStep(1);clearResetFields();}catch(e){setError(errMsg(e));}finally{setBusy(false);}
+    try{const r=await api.post('/auth/reset-password',{email:resetEmail,otp,password:newPassword},{timeout:70000});setSuccess(r.data.message);setMode('password');setResetStep(1);setResetEmail('');setResendSeconds(0);clearResetFields();}catch(e){setError(errMsg(e));}finally{setBusy(false);}
   };
   const confirmPasswordMismatch=Boolean(newPassword||confirmPassword)&&confirmPassword!==newPassword;
+  const resetEmailValidation=validateEmail(identifier);
 
   return (
     <AuthShell title={mode==='forgot'?'Reset your password':otpStep?'Verify with Email OTP':'Log into Planet Salvage'} subtitle={mode==='forgot'?(resetStep===1?'Send a reset code to your registered email.':'Enter the code and choose a new password.'):(otpStep?'Use the 6-digit code sent to your email.':'Access live salvage auctions and your bid history.')}>
@@ -95,7 +126,7 @@ export default function Login() {
           <input className="ps-auth-input" aria-label="Mobile number, username or email" placeholder="Mobile number, username or email" value={identifier} onChange={(e)=>setIdentifier(e.target.value)} />
           <div className="ps-password-wrap"><input className="ps-auth-input" aria-label="Password" type={showPassword?'text':'password'} placeholder="Password" value={password} onChange={(e)=>setPassword(e.target.value)} /><button type="button" onClick={()=>setShowPassword((v)=>!v)} aria-label="Show or hide password">◉</button></div>
           <button className="ps-auth-primary" disabled={busy||!identifier||!password}>{busy?'Logging in…':'Log in'}</button>
-          <button type="button" className="ps-auth-link" onClick={()=>{clearResetFields();setMode('forgot');setResetStep(1);setError('');}}>Forgot password?</button>
+          <button type="button" className="ps-auth-link" onClick={()=>{clearResetFields();setResetEmail('');setResendSeconds(0);setMode('forgot');setResetStep(1);setError('');}}>Forgot password?</button>
           <div className="ps-auth-divider"><span>or</span></div>
           <button type="button" className="ps-auth-secondary ps-auth-mail" onClick={()=>{setMode('otp');setOtpStep(true);setError('');}}>✉ <span>Log in with Email OTP</span></button>
           <button type="button" className="ps-auth-outline" onClick={()=>navigate('/register',{state:{from:location.state?.from}})}>Create new account</button>
@@ -110,11 +141,16 @@ export default function Login() {
       )}
       {mode==='forgot'&&(
         resetStep===1?(
-          <form onSubmit={(e)=>{e.preventDefault();sendReset();}}><input className="ps-auth-input" placeholder="Email, username or mobile number" value={identifier} onChange={(e)=>setIdentifier(e.target.value)} /><button className="ps-auth-primary" disabled={!identifier||busy}>Send reset code</button><button type="button" className="ps-auth-link" onClick={()=>{clearResetFields();setMode('password');}}>Back to login</button></form>
+          <form onSubmit={(e)=>{e.preventDefault();sendReset();}} noValidate>
+            <input className="ps-auth-input" type="email" autoComplete="email" placeholder="Registered email address" value={identifier} onChange={(e)=>setIdentifier(e.target.value)} />
+            {identifier&&!resetEmailValidation.valid&&<div className="alert alert-danger small py-2" role="alert">{resetEmailValidation.error}</div>}
+            <button className="ps-auth-primary" disabled={!resetEmailValidation.valid||busy}>Send reset code</button>
+            <button type="button" className="ps-auth-link" onClick={()=>{clearResetFields();setResetEmail('');setResendSeconds(0);setMode('password');}}>Back to login</button>
+          </form>
         ):(
           <form onSubmit={resetPassword}>
             {devOtp&&<div className="alert alert-warning small">Development OTP: <strong>{devOtp}</strong></div>}
-            <p className="ps-auth-copy">Code sent to <strong>{email}</strong>.</p>
+            <p className="ps-auth-copy">Code sent to <strong>{resetEmail}</strong>.</p>
             <input className="ps-auth-input otp-input" inputMode="numeric" autoComplete="one-time-code" maxLength="6" placeholder="6-digit OTP" value={otp} onChange={(e)=>setOtp(e.target.value.replace(/\D/g,''))}/>
             <div className="ps-password-wrap">
               <input className="ps-auth-input" type={showNewPassword?'text':'password'} placeholder="New password" autoComplete="new-password" value={newPassword} onChange={(e)=>setNewPassword(e.target.value)} />
@@ -125,8 +161,9 @@ export default function Login() {
               <button type="button" onClick={()=>setShowConfirmPassword((v)=>!v)} aria-label={showConfirmPassword?'Hide confirm password':'Show confirm password'}>◉</button>
             </div>
             {confirmPasswordMismatch&&<div className="alert alert-danger small py-2" role="alert">Passwords do not match</div>}
-            <button className="ps-auth-primary" disabled={!email||!/^\d{6}$/.test(otp)||newPassword.length<8||confirmPassword!==newPassword||busy}>Reset password</button>
-            <button type="button" className="ps-auth-link" onClick={()=>{clearResetFields();setResetStep(1);setError('');}}>Back</button>
+            <button className="ps-auth-primary" disabled={!resetEmail||!/^\d{6}$/.test(otp)||newPassword.length<8||confirmPassword!==newPassword||busy}>Reset password</button>
+            <button type="button" className="ps-auth-link" disabled={resendSeconds>0||busy} onClick={resendReset}>{resendSeconds?`Resend code in ${resendSeconds}s`:'Resend code'}</button>
+            <button type="button" className="ps-auth-link" onClick={()=>{setIdentifier(resetEmail);clearResetFields();setResetEmail('');setResendSeconds(0);setResetStep(1);setError('');}}>Back</button>
           </form>
         )
       )}

@@ -23,7 +23,7 @@ function layout(title, badgeHtml, body) {
 }
 
 exports.otpEmail = (name, otp, purpose) => ({
-  subject: `[Planet Salvage] Your verification code: ${otp}`,
+  subject: 'Your Planet Salvage verification code',
   text: `Your Planet Salvage ${purpose} code is ${otp}. It expires in 10 minutes.`,
   html: layout(
     'Verify your email',

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import api, { errMsg } from '../services/api';
 import { useAuth } from '../context/AuthContext.jsx';
 import AuthShell from '../components/AuthShell.jsx';
+import { validateEmail } from '../utils/emailValidation';
 
 const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -21,7 +22,10 @@ export default function Register() {
   const [resendSeconds, setResendSeconds] = useState(0);
 
   const isPhone = /^\+?91?\s*\d{10}$/.test(form.contact.replace(/[ -]/g,''));
-  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact);
+  const contactEmailValidation = validateEmail(form.contact);
+  const alternateEmailValidation = validateEmail(form.email);
+  const isEmail = contactEmailValidation.valid;
+  const contactLooksPhone = /^[+\d\s()-]*$/.test(form.contact);
   const year = Number(form.dobYear);
   const month = Number(form.dobMonth);
   const dayCount = month ? new Date(year || 2000, month, 0).getDate() : 31;
@@ -33,15 +37,17 @@ export default function Register() {
     if (now.getMonth()+1 < month || (now.getMonth()+1 === month && now.getDate() < dob.getDate())) age--;
     return age >= 18;
   }, [year, month, form.dobDay]);
-  const valid = (isEmail || (isPhone && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))) && form.password.length >= 8 && validDob && form.name.trim() && /^[a-z0-9._]{3,24}$/.test(form.username);
+  const valid = (isEmail || (isPhone && alternateEmailValidation.valid)) && form.password.length >= 8 && validDob && form.name.trim() && /^[a-z0-9._]{3,24}$/.test(form.username);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const submit = async (e) => {
     e.preventDefault(); setError('');
+    const emailValidation = validateEmail(isEmail ? form.contact : form.email);
+    if (!emailValidation.valid) { setError(emailValidation.error); return; }
     if (!valid) { setError(validDob ? 'Please complete all fields and use a valid lowercase username.' : 'You must be at least 18 years old to register.'); return; }
     setBusy(true);
     try {
-      const r = await api.post('/auth/register', { ...form, email: isEmail ? form.contact : form.email, phone: isPhone ? form.contact : '' });
+      const r = await api.post('/auth/register', { ...form, email: emailValidation.email, phone: isPhone ? form.contact : '' });
       setOtpStep({ email:r.data.email, devOtp:r.data.devOtp });
       setResendSeconds(60);
     } catch (e) { setError(errMsg(e)); }
@@ -87,7 +93,8 @@ export default function Register() {
           {error&&<div className="alert alert-danger">{error}</div>}
           <label className="ps-auth-label" htmlFor="reg-contact">Mobile number or email</label>
           <input id="reg-contact" className="ps-auth-input" value={form.contact} onChange={set('contact')} placeholder="Mobile number or email" />
-          {isPhone&&!isEmail&&<><label className="ps-auth-label" htmlFor="reg-email">Email address (for OTP & auction alerts)</label><input id="reg-email" type="email" className="ps-auth-input" value={form.email} onChange={set('email')} placeholder="Email address" /></>}
+          {form.contact.trim()&&!isPhone&&!contactLooksPhone&&!contactEmailValidation.valid&&<div className="alert alert-danger small py-2">{contactEmailValidation.error}</div>}
+          {isPhone&&!isEmail&&<><label className="ps-auth-label" htmlFor="reg-email">Email address (for OTP & auction alerts)</label><input id="reg-email" type="email" className="ps-auth-input" value={form.email} onChange={set('email')} placeholder="Email address" />{form.email.trim()&&!alternateEmailValidation.valid&&<div className="alert alert-danger small py-2">{alternateEmailValidation.error}</div>}</>}
           <div className="ps-auth-helper">You may receive auction, bid, and verification notifications. <button type="button" onClick={()=>setInfoModal('contact')}>Learn why we ask for your contact information</button></div>
           <label className="ps-auth-label" htmlFor="reg-password">Password</label>
           <div className="ps-password-wrap"><input id="reg-password" type={showPassword?'text':'password'} className="ps-auth-input" value={form.password} onChange={set('password')} placeholder="Password" /><button type="button" onClick={()=>setShowPassword((v)=>!v)} aria-label="Show or hide password">◉</button></div>

@@ -8,15 +8,19 @@ const asyncHandler = require('../utils/asyncHandler');
 const { signToken, publicUser } = require('../utils/token');
 const { sendMail } = require('../services/mailService');
 const tpl = require('../services/emailTemplates');
+const { normalizeEmail, validateEmail, hasMxRecords } = require('../utils/emailValidation');
+const { consumeOtpRequest } = require('../utils/otpRequestLimit');
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const sha = (v) => crypto.createHash('sha256').update(String(v)).digest('hex');
-const normEmail = (e) => String(e || '').toLowerCase().trim();
+const normEmail = normalizeEmail;
 const normUsername = (v) => String(v || '').trim().toLowerCase();
 const normPhone10 = (v) => {
   const digits = String(v || '').replace(/\D/g, '');
   return /^\d{10}$/.test(digits) ? digits : (digits.length > 10 ? digits.slice(-10) : '');
 };
+const limitOtpRequest = (email, req) =>
+  consumeOtpRequest(email, req.ip || req.socket?.remoteAddress || 'unknown');
+
 function dobFromRequest(body) {
   if (body.dateOfBirth) {
     const d = new Date(body.dateOfBirth);
@@ -101,7 +105,11 @@ exports.register = asyncHandler(async (req, res) => {
   const dob = dobFromRequest(req.body);
 
   if (name.length < 2) throw new ApiError(400, 'Please enter your full name.');
-  if (!EMAIL_RE.test(email)) throw new ApiError(400, 'Please enter a valid email address.');
+  const emailValidation = validateEmail(email);
+  if (!emailValidation.valid) throw new ApiError(400, emailValidation.error);
+  if (!await hasMxRecords(email.split('@')[1])) {
+    throw new ApiError(400, 'This email domain cannot receive mail. Please check the address.');
+  }
   if (password.length < 8) throw new ApiError(400, 'Password must be at least 8 characters.');
   if (!username || !/^[a-z0-9._]{3,24}$/.test(username)) throw new ApiError(400, 'Username must be 3–24 characters using lowercase letters, numbers, dots or underscores.');
   if (!dob || !isAdult(dob)) throw new ApiError(400, 'You must be at least 18 years old to register.');
@@ -111,6 +119,7 @@ exports.register = asyncHandler(async (req, res) => {
   if (await User.findOne({ email })) throw new ApiError(409, 'An account with this email already exists. Please sign in.');
   if (await User.findOne({ username })) throw new ApiError(409, 'This username is already in use. Please choose another.');
 
+  limitOtpRequest(email, req);
   const passwordHash = await bcrypt.hash(password, 10);
   let user;
   try {
@@ -143,6 +152,10 @@ exports.verifyOtp = asyncHandler(async (req, res) => {
   }
   if (record.otpHash !== sha(code)) {
     record.attempts += 1;
+    if (record.attempts >= 5) {
+      await record.deleteOne();
+      throw new ApiError(429, 'Too many wrong attempts. Please request a new code.');
+    }
     await record.save();
     throw new ApiError(400, 'Incorrect code. Please try again.');
   }
@@ -160,6 +173,7 @@ exports.resendOtp = asyncHandler(async (req, res) => {
   const user = await User.findOne({ email, role: 'user' });
   let devOtp;
   if (user && (purpose === 'login' || !user.isVerified)) {
+    limitOtpRequest(user.email, req);
     devOtp = (await issueOtp(user, purpose)).devOtp;
   }
   // Same response whether or not the account exists (no account enumeration)
@@ -183,6 +197,7 @@ exports.login = asyncHandler(async (req, res) => {
     throw new ApiError(401, 'Invalid email, username, mobile number, or password.');
   }
   if (user.role === 'user' && !user.isVerified) {
+    limitOtpRequest(user.email, req);
     const { devOtp } = await issueOtp(user, 'register');
     throw new ApiError(403, 'Please verify your email first. We sent you a new code.', {
       needsVerification: true,
@@ -205,7 +220,10 @@ exports.requestLoginOtp = asyncHandler(async (req, res) => {
     user = candidates.find((u) => normPhone10(u.phone) === phone) || null;
   }
   let devOtp;
-  if (user) devOtp = (await issueOtp(user, 'login')).devOtp;
+  if (user) {
+    limitOtpRequest(user.email, req);
+    devOtp = (await issueOtp(user, 'login')).devOtp;
+  }
   res.json({ message: 'If this account is registered, a login code has been sent.', devOtp });
 });
 
@@ -221,6 +239,10 @@ exports.verifyLoginOtp = asyncHandler(async (req, res) => {
   }
   if (record.otpHash !== sha(code)) {
     record.attempts += 1;
+    if (record.attempts >= 5) {
+      await record.deleteOne();
+      throw new ApiError(429, 'Too many wrong attempts. Please request a new code.');
+    }
     await record.save();
     throw new ApiError(400, 'Incorrect code. Please try again.');
   }
@@ -231,33 +253,35 @@ exports.verifyLoginOtp = asyncHandler(async (req, res) => {
 });
 
 exports.forgotPassword = asyncHandler(async (req, res) => {
-  const identifier = String(req.body.identifier || req.body.email || '').trim();
-  const email = normEmail(identifier.includes('@') ? identifier : '');
-  const username = normUsername(identifier);
-  const phone = /^\d{10}$/.test(identifier.replace(/^\+91/, '').replace(/\D/g, '')) ? normPhone10(identifier) : '';
-  let user = email ? await User.findOne({ email, role: { $in: ['user', 'admin1', 'admin2'] }, isVerified: true }) : null;
-  if (!user && username) user = await User.findOne({ username, role: { $in: ['user', 'admin1', 'admin2'] }, isVerified: true });
-  if (!user && phone) {
-    const candidates = await User.find({ role: { $in: ['user', 'admin1', 'admin2'] }, isVerified: true, phone: { $exists: true, $ne: '' } });
-    user = candidates.find((u) => normPhone10(u.phone) === phone) || null;
+  const validation = validateEmail(req.body.email || req.body.identifier);
+  if (!validation.valid) throw new ApiError(400, validation.error);
+  const email = validation.email;
+  if (!await hasMxRecords(email.split('@')[1])) {
+    throw new ApiError(400, 'This email domain cannot receive mail. Please check the address.');
   }
-  let devOtp;
-  if (user) {
-    const result = await issueOtp(user, 'reset');
-    devOtp = result.devOtp;
-    if (result.status === 'failed' || (result.status === 'pending_smtp' && env.NODE_ENV === 'production')) {
-      await Otp.deleteMany({ email: user.email, purpose: 'reset' });
-      throw new ApiError(502, 'Unable to send the password reset code right now. Please try again later.');
-    }
+  limitOtpRequest(email, req);
+
+  const user = await User.findOne({ email, role: { $in: ['user', 'admin1', 'admin2'] } });
+  if (!user) throw new ApiError(404, 'No registered account found with this email address.');
+
+  const result = await issueOtp(user, 'reset');
+  if (result.status === 'failed' || (result.status === 'pending_smtp' && env.NODE_ENV === 'production')) {
+    await Otp.deleteMany({ email: user.email, purpose: 'reset' });
+    throw new ApiError(502, 'Unable to send the password reset code right now. Please try again later.');
   }
-  res.json({ message: 'If a matching account exists, a 6-digit reset code has been sent.', devOtp });
+  res.json({
+    message: 'A 6-digit reset code has been sent.',
+    email: user.email,
+    devOtp: result.devOtp,
+  });
 });
 
 exports.resetPassword = asyncHandler(async (req, res) => {
   const email = normEmail(req.body.email);
   const code = String(req.body.otp || '').trim();
   const password = String(req.body.password || '');
-  if (!EMAIL_RE.test(email)) throw new ApiError(400, 'Enter a valid email address.');
+  const emailValidation = validateEmail(email);
+  if (!emailValidation.valid) throw new ApiError(400, emailValidation.error);
   if (!/^\d{6}$/.test(code)) throw new ApiError(400, 'Enter the 6-digit code.');
   if (password.length < 8) throw new ApiError(400, 'Password must be at least 8 characters.');
   const record = await Otp.findOne({ email, purpose: 'reset' }).sort({ createdAt: -1 });
@@ -268,6 +292,10 @@ exports.resetPassword = asyncHandler(async (req, res) => {
   }
   if (record.otpHash !== sha(code)) {
     record.attempts += 1;
+    if (record.attempts >= 5) {
+      await record.deleteOne();
+      throw new ApiError(429, 'Too many wrong attempts. Please request a new code.');
+    }
     await record.save();
     throw new ApiError(400, 'Incorrect code. Please try again.');
   }

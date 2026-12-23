@@ -3,6 +3,14 @@ const env = require('../config/env');
 const EmailLog = require('../models/EmailLog');
 
 let transporter = null;
+function safeErrorMessage(error) {
+  let message = String(error?.message || 'Unknown email error');
+  [env.MAIL_PASS, env.BREVO_API_KEY].filter(Boolean).forEach((secret) => {
+    message = message.split(secret).join('[REDACTED]');
+  });
+  return message.replace(/\b\d{4,8}\b/g, '[REDACTED]').slice(0, 500);
+}
+
 function getTransporter() {
   if (!transporter) {
     transporter = nodemailer.createTransport({
@@ -66,8 +74,8 @@ async function sendMail({ eventType, to, subject, html, text, meta = {} }) {
       }
     } catch (err) {
       status = 'failed';
-      errorMessage = err.message;
-      console.error('[EMAIL FAILED]', subject, '-', err.message);
+      errorMessage = safeErrorMessage(err);
+      console.error('[EMAIL FAILED]', eventType, '-', errorMessage);
     }
   }
 
