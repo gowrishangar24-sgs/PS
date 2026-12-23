@@ -3,6 +3,7 @@ const helmet = require('helmet');
 const cors = require('cors');
 const morgan = require('morgan');
 const env = require('./config/env');
+const { isAllowedOrigin } = require('./config/cors');
 const routes = require('./routes');
 const { notFound, errorHandler } = require('./middleware/error');
 const { uploadDir } = require('./middleware/upload');
@@ -12,14 +13,15 @@ app.set('trust proxy', 1);
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
-const origins = env.FRONTEND_URL.split(',').map((s) => s.trim()).filter(Boolean);
 app.use(
   cors({
     origin: (origin, cb) => {
-      if (!origin || origins.includes(origin)) return cb(null, true);
-      cb(new Error(`Origin ${origin} is not allowed by CORS`));
+      if (isAllowedOrigin(origin)) return cb(null, true);
+      return cb(new Error(`Origin ${origin} is not allowed by CORS`));
     },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
 

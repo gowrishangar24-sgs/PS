@@ -3,6 +3,7 @@ const dns = require('dns');
 dns.setDefaultResultOrder('ipv4first');
 
 const env = require('./src/config/env');
+const { isAllowedOrigin } = require('./src/config/cors');
 const connectDB = require('./src/config/db');
 const app = require('./src/app');
 const http = require('http');
@@ -26,9 +27,13 @@ process.on('uncaughtException', (err) => {
     await ensureSiteConfig();
     startJobs();
     const server = http.createServer(app);
-    const origins = env.FRONTEND_URL.split(',').map((s) => s.trim()).filter(Boolean);
     const io = new Server(server, {
-      cors: { origin: origins, methods: ['GET', 'POST'], credentials: true },
+      cors: {
+        origin: (origin, callback) => callback(null, isAllowedOrigin(origin)),
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization'],
+        credentials: true,
+      },
     });
     setIO(io);
     io.on('connection', (socket) => {
