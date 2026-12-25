@@ -124,7 +124,7 @@ export default function Login() {
   const resetEmailValidation=validateEmail(identifier);
 
   return (
-    <AuthShell title={mode==='forgot'?'Reset your password':otpStep?'Verify with Email OTP':'Log into Planet Salvage'} subtitle={mode==='forgot'?(resetStep===1?'Send a reset code to your registered email.':'Enter the code and choose a new password.'):(otpStep?'Use the 6-digit code sent to your email.':'Access live salvage auctions and your bid history.')}>
+    <AuthShell title={mode==='forgot'?'Reset your password':otpStep?'Verify with Email OTP':'Log into Planet Salvages'} subtitle={mode==='forgot'?(resetStep===1?'Send a reset code to your registered email.':'Enter the code and choose a new password.'):(otpStep?'Use the 6-digit code sent to your email.':'Access live salvage auctions and your bid history.')}>
       {success&&<div className="alert alert-success">{success}</div>}
       {cooldownSeconds>0&&<div className="alert alert-danger" role="status" aria-live="polite">Please wait {cooldownSeconds} second{cooldownSeconds===1?'':'s'} before requesting another code.</div>}
       {error&&<div className="alert alert-danger">{error}</div>}
@@ -174,7 +174,7 @@ export default function Login() {
           </form>
         )
       )}
-      <HomeBrandLink className="ps-auth-brand-signature"><svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="#0a3b82" strokeWidth="1.8"><path d="M16 2l10 4v8c0 7-4 12-10 16C10 26 6 21 6 14V6z"/><path d="M10 16l3-5h7l3 5v6h-2v-2H12v2h-2z"/></svg><div><strong>Planet Salvage</strong><span>Makes your money worth</span></div></HomeBrandLink>
+      <HomeBrandLink className="ps-auth-brand-signature"><svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="#0a3b82" strokeWidth="1.8"><path d="M16 2l10 4v8c0 7-4 12-10 16C10 26 6 21 6 14V6z"/><path d="M10 16l3-5h7l3 5v6h-2v-2H12v2h-2z"/></svg><div><strong>Planet Salvages</strong><span>Makes your money worth</span></div></HomeBrandLink>
     </AuthShell>
   );
 }

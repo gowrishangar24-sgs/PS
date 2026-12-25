@@ -15,7 +15,7 @@ export const DEFAULT_CONFIG = {
     { value: '500+', label: 'Auctions Completed' },
     { value: '100%', label: 'Transparent Process' },
   ],
-  bank: { bankName: 'ICICI Bank', accountName: 'Planet Salvage', accountNumber: '1234 5678 9012', ifsc: 'ICIC0001234', accountType: 'Current Account' },
+  bank: { bankName: 'ICICI Bank', accountName: 'Planet Salvages', accountNumber: '1234 5678 9012', ifsc: 'ICIC0001234', accountType: 'Current Account' },
   contact: { phone: '73971 55099', email: 'info@planetsalvages.com', address: 'Coimbatore, Tamil Nadu, India' },
   buyerFeePercent: 2,
 };

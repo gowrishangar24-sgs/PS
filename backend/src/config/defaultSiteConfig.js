@@ -43,7 +43,7 @@ module.exports = {
   ],
   bank: {
     bankName: 'ICICI Bank',
-    accountName: 'Planet Salvage',
+    accountName: 'Planet Salvages',
     accountNumber: '1234 5678 9012',
     ifsc: 'ICIC0001234',
     accountType: 'Current Account',

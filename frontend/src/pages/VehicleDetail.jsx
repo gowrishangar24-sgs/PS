@@ -143,7 +143,7 @@ export default function VehicleDetail() {
       const nextUsed = r.data.attemptsUsed;
       const successText = count === 1
         ? `${nextUsed === 3 ? 'Final Bid 3' : `Bid ${nextUsed}`} placed successfully.`
-        : `${count} bids placed successfully. All submitted bids were sent to Planet Salvage.`;
+        : `${count} bids placed successfully. All submitted bids were sent to Planet Salvages.`;
       setMsg({ type: 'success', text: successText });
       await loadMine();
     } catch (e) {

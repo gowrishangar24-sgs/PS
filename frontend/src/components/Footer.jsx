@@ -10,7 +10,7 @@ export default function Footer({ config }) {
       <div className="container">
         <div className="row g-4">
           <div className="col-lg-3 col-md-6">
-            <HomeBrandLink className="footer-brand">Planet Salvage</HomeBrandLink>
+            <HomeBrandLink className="footer-brand">Planet Salvages</HomeBrandLink>
             <p className="footer-tag">Makes your money worth</p>
             <p className="footer-text">India's trusted salvage auction platform.</p>
             <div className="footer-social">
@@ -47,7 +47,7 @@ export default function Footer({ config }) {
             </ul>
           </div>
         </div>
-        <div className="footer-bottom">© {new Date().getFullYear()} Planet Salvage. All rights reserved.</div>
+        <div className="footer-bottom">© {new Date().getFullYear()} Planet Salvages. All rights reserved.</div>
       </div>
     </footer>
   );

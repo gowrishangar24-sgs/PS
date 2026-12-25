@@ -41,7 +41,7 @@ export default function InquiryModal({ show, onClose, vehicleId = null, vehicleT
   };
 
   return (
-    <Modal show={show} onClose={close} title={vehicleTitle ? `Ask about ${vehicleTitle}` : 'Contact Planet Salvage'}>
+    <Modal show={show} onClose={close} title={vehicleTitle ? `Ask about ${vehicleTitle}` : 'Contact Planet Salvages'}>
       {done ? (
         <div className="text-center py-3">
           <p className="fw-semibold mb-3">{done}</p>

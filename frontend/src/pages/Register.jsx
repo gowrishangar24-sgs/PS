@@ -86,14 +86,14 @@ export default function Register() {
   }, [cooldownSeconds > 0]);
 
   const modalCopy = {
-    contact:'Planet Salvage uses your email only for OTP verification, live auction activity, bid alerts, and post-auction settlement communication.',
+    contact:'Planet Salvages uses your email only for OTP verification, live auction activity, bid alerts, and post-auction settlement communication.',
     terms:'Auction Terms: bids are binding, accounts have a 3-bid maximum per vehicle, and settlement follows quorum and reserve rules.',
     privacy:'Privacy Policy: contact details are protected and are never sold to third-party advertisers.',
     fair:'The 3-Bid Fair Auction Policy limits each bidder to three increases per vehicle per auction round.',
   };
 
   return (
-    <AuthShell title={otpStep?'Verify your email':'Get started on Planet Salvage'} subtitle={otpStep?'Enter the code to activate your bidder account.':'Create a bidder account to join live salvage vehicle auctions.'}>
+    <AuthShell title={otpStep?'Verify your email':'Get started on Planet Salvages'} subtitle={otpStep?'Enter the code to activate your bidder account.':'Create a bidder account to join live salvage vehicle auctions.'}>
       {otpStep ? (
         <form onSubmit={verifyOtp} noValidate>
           {cooldownSeconds>0&&<div className="alert alert-danger" role="status" aria-live="polite">Please wait {cooldownSeconds} second{cooldownSeconds===1?'':'s'} before requesting another code.</div>}
@@ -124,7 +124,7 @@ export default function Register() {
           <label className="ps-auth-label" htmlFor="reg-password">Password</label>
           <div className="ps-password-wrap"><input id="reg-password" type={showPassword?'text':'password'} autoComplete="new-password" className="ps-auth-input" value={form.password} onChange={set('password')} placeholder="Password" /><button type="button" onClick={()=>setShowPassword((v)=>!v)} aria-label="Show or hide password">◉</button></div>
           <div className="ps-auth-helper">Minimum 8 characters</div>
-          <label className="ps-auth-label">Birthday <button type="button" className="ps-info" title="You must be at least 18 years old to register and bid in Planet Salvage vehicle auctions." aria-label="Age information">?</button></label>
+          <label className="ps-auth-label">Birthday <button type="button" className="ps-info" title="You must be at least 18 years old to register and bid in Planet Salvages vehicle auctions." aria-label="Age information">?</button></label>
           <div className="ps-dob-row">
             <select className="ps-auth-input" value={form.dobMonth} onChange={set('dobMonth')}><option value="">Month</option>{months.map((m,i)=><option value={i+1} key={m}>{m}</option>)}</select>
             <select className="ps-auth-input" value={form.dobDay} onChange={set('dobDay')}><option value="">Day</option>{Array.from({length:dayCount},(_,i)=>i+1).map((d)=><option key={d}>{d}</option>)}</select>

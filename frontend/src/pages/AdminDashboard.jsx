@@ -46,7 +46,7 @@ export default function AdminDashboard({ slot, initialTab }) {
       <header className="admin-top">
         <div className="container-fluid d-flex align-items-center justify-content-between py-2 px-3 px-lg-4">
           <div className="d-flex align-items-center gap-3">
-            <HomeBrandLink className="admin-brand text-decoration-none">Planet Salvage</HomeBrandLink>
+            <HomeBrandLink className="admin-brand text-decoration-none">Planet Salvages</HomeBrandLink>
             <span className="badge bg-light text-dark">Admin {slot}</span>
           </div>
           <div className="d-flex align-items-center gap-3 small">

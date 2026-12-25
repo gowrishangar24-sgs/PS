@@ -90,7 +90,7 @@ function Hero({ config }) {
     <section
       className="hero"
       aria-roledescription="carousel"
-      aria-label="Planet Salvage highlights"
+      aria-label="Planet Salvages highlights"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={(event) => { touchStart.current = event.touches[0].clientX; }}
@@ -247,9 +247,9 @@ function About() {
       <div className="container">
         <div className="row g-4 align-items-center">
           <div className="col-lg-5">
-            <h2 className="section-title text-start">About <span className="accent">Planet Salvage</span></h2>
+            <h2 className="section-title text-start">About <span className="accent">Planet Salvages</span></h2>
             <div className="title-bar" />
-            <p className="body-copy">Planet Salvage is a leading Salvage Auction platform that connects insurance companies, buyers, and sellers in a transparent and trustworthy environment.</p>
+            <p className="body-copy">Planet Salvages is a leading Salvage Auction platform that connects insurance companies, buyers, and sellers in a transparent and trustworthy environment.</p>
             <p className="body-copy">We deal in accidental, damaged, flood, and total-loss vehicles through well-structured auctions, ensuring the best value for every deal.</p>
           </div>
           <div className="col-lg-7">
@@ -314,7 +314,7 @@ function BankBanner({ bank }) {
             <h3>Bank Details</h3>
             <p className="mb-2">For payments and transactions</p>
             <div className="bank-rule" />
-            <p className="small mb-0 opacity-75">All payments should be made to the official Planet Salvage bank account only.</p>
+            <p className="small mb-0 opacity-75">All payments should be made to the official Planet Salvages bank account only.</p>
           </div>
           <dl className="bank-kv">
             {rows.map(([Ic, k, v]) => (

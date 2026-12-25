@@ -246,7 +246,7 @@ export default function PostVehiclePage() {
           </div>
 
           <div className="pv-suggested">
-            <div className="pv-suggested-header"><span className="pv-sparkle-badge">✦ Planet Salvage Suggested</span><button type="button" onClick={writeForMe}>↻ Write for me</button></div>
+            <div className="pv-suggested-header"><span className="pv-sparkle-badge">✦ Planet Salvages Suggested</span><button type="button" onClick={writeForMe}>↻ Write for me</button></div>
             <div className="pv-field"><label>Ad title *</label><input id="pv-title" className={controlClass('title')} maxLength="70" value={form.title} onChange={(e)=>{setField('title',e.target.value);touch('title');}} /><div className="pv-counter-row"><span>Mention key features (e.g. brand, model, year, damage type)</span><span>{form.title.length} / 70</span></div>{requiredError('title')}</div>
             <div className="pv-field"><label>Description *</label><textarea id="pv-damageDescription" className={controlClass('damageDescription')} rows="4" maxLength="4096" value={form.damageDescription} onChange={(e)=>{setField('damageDescription',e.target.value);touch('damageDescription');}} /><div className="pv-counter-row"><span>Include condition, damage details, RC/key status and auction notes</span><span>{form.damageDescription.length} / 4096</span></div>{requiredError('damageDescription')}</div>
           </div>

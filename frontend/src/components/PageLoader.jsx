@@ -37,15 +37,15 @@ export default function PageLoader() {
 
   if (!state.visible) return null;
   return (
-    <div className={`page-loader ${state.fading ? 'fade-out' : ''}`} role="status" aria-live="polite" aria-label="Loading Planet Salvage">
+    <div className={`page-loader ${state.fading ? 'fade-out' : ''}`} role="status" aria-live="polite" aria-label="Loading Planet Salvages">
       <div className="page-loader-center">
-        <svg className="page-loader-logo" viewBox="0 0 260 62" width="260" height="62" role="img" aria-label="Planet Salvage">
+        <svg className="page-loader-logo" viewBox="0 0 260 62" width="260" height="62" role="img" aria-label="Planet Salvages">
           <g fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinejoin="round">
             <path d="M31 5l21 8v15c0 13-8 21-21 27C18 49 10 41 10 28V13l21-8z"/>
             <path d="M19 34l7-12h12l7 12v11H19V34zm8-12l-4 12h20l-4-12M22 45h20"/>
             <circle cx="25" cy="38" r="1.5" fill="#ffffff" stroke="none"/><circle cx="38" cy="38" r="1.5" fill="#ffffff" stroke="none"/>
           </g>
-          <text x="58" y="36" fill="#ffffff" fontFamily="Segoe UI, Arial, sans-serif" fontSize="25" fontWeight="800">Planet Salvage</text>
+          <text x="58" y="36" fill="#ffffff" fontFamily="Segoe UI, Arial, sans-serif" fontSize="25" fontWeight="800">Planet Salvages</text>
         </svg>
       </div>
     </div>

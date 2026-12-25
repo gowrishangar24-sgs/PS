@@ -22,7 +22,7 @@ export default function HomeBrandLink({ children, className = '', onClick }) {
     <Link
       to="/"
       className={`ps-home-brand-link ${className}`.trim()}
-      aria-label="Go to Planet Salvage home"
+      aria-label="Go to Planet Salvages home"
       onClick={handleClick}
     >
       {children}

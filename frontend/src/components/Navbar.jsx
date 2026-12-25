@@ -67,7 +67,7 @@ export default function Navbar() {
     <header className="ps-navbar">
       <div className="container ps-navbar-row">
         <HomeBrandLink className="ps-brand text-decoration-none" onClick={() => setOpen(false)}>
-          <span className="ps-brand-name">Planet Salvage</span>
+          <span className="ps-brand-name">Planet Salvages</span>
           <span className="ps-brand-tag">Makes your money worth</span>
         </HomeBrandLink>
 
